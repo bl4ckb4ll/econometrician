@@ -1,7 +1,10 @@
 module Main
 
 import AllenKey
+import ConnectionChecks
+import ContactChecks
 import Interval.Exact
+import Interval.Product
 import System
 
 -- All error sizes below are synthetic. No readings from the shop are assumed.
@@ -27,6 +30,13 @@ meet_direction = Toward (whole 3) (whole 1)
 has_extent : Maybe KeySection → Direction → ExactRational → Bool
 has_extent Nothing _ _ = False
 has_extent (Just key) direction expected = rational_equal (extent key direction) expected
+
+has_nominal_width : Maybe KeySection → HexFace → Bool
+has_nominal_width Nothing _ = False
+has_nominal_width (Just key) face =
+  let outward = (face_wall target_apothem face nominal).outward
+      opposite = Toward (negate_rational outward.x_weight) (negate_rational outward.scaled_y_weight)
+  in rational_equal (add_rational (extent key outward) (extent key opposite)) (whole 7)
 
 at_point : SectionPoint → CornerTrim → SectionPoint → CornerTrim
 at_point wanted trim point =
@@ -141,3 +151,47 @@ main = do
     (case (trim_fraction (over (-1) (OnePlus 9)), trim_fraction (over 3 (OnePlus 3))) of
        (Nothing, Nothing) ⇒ True
        _ ⇒ False)
+
+  let unbalanced = \face ⇒ case face of
+        East ⇒ Setting (whole 0) (over 1 (OnePlus 9))
+        West ⇒ Setting (whole 0) (over (-1) (OnePlus 9))
+        _ ⇒ nominal
+  let displaced_pair = ground_key (six_passes unbalanced) (const sharp)
+  check "All three widths are 7 mm but one displaced pair defeats every translation at alignment"
+    (all (has_nominal_width displaced_pair) [East, NorthEast, NorthWest] &&
+     blocked (fit_at_angle displaced_pair aligned socket))
+  let displaced_key = ground_key (six_passes shifted_socket) (const sharp)
+  check "A displacement shared by all three pairs can be undone by one translation"
+    (all (has_nominal_width displaced_key) [East, NorthEast, NorthWest] &&
+     (case fit_at_angle displaced_key aligned socket of
+        FitsAt offset ⇒ rational_equal offset.x_mm (over (-1) (OnePlus 4)) &&
+                        rational_equal offset.root_three_y_mm (whole 0)
+        _ ⇒ False))
+
+  -- For tan(ε/2)/√3 = 1/20, cos ε = 397/403 and sin ε/√3 = 40/403.
+  -- Every nominal midpoint is a pivot, so the common tilt leaves six equal
+  -- interior angles and reduces actual width along a new unit normal.
+  let common_tilt = Setting (over 40 (OnePlus 396)) (whole 0)
+  let rotated_hex = ground_key (six_passes (const common_tilt)) (const sharp)
+  let tilted_normal = Toward (over 397 (OnePlus 402)) (over 40 (OnePlus 402))
+  let opposite_normal = Toward (over (-397) (OnePlus 402)) (over (-40) (OnePlus 402))
+  check "Equal hand-angle errors about all six midpoints give true half-width 3.5 cos epsilon"
+    (has_extent rotated_hex tilted_normal (over 2779 (OnePlus 805)) &&
+     has_extent rotated_hex opposite_normal (over 2779 (OnePlus 805)))
+
+  let pivoted = pass_through_station East (tilted East) apothem
+  let pivoted_wall = face_wall target_apothem East pivoted.setting
+  check "A tilt through one end keeps that end fixed and shifts the midpoint datum"
+    (rational_equal pivoted.setting.excess_inward_mm (over (-7) (OnePlus 199)) &&
+     rational_equal (projection pivoted_wall.outward (At apothem apothem)) pivoted_wall.limit)
+  let motion = MovingContact East nominal (whole 0) (over 1 (OnePlus 99)) (over 1 (OnePlus 49)) (whole 0)
+  let late = (pass_at_time_offset motion (whole 1)).setting
+  let inward_at = \station ⇒ add_rational late.excess_inward_mm
+                                (multiply_rational station late.tangent_over_root_three)
+  let drifting = (pass_at_time_offset ({ root_three_station_mm_per_second := whole 1 } motion) (whole 1)).setting
+  check "One late release changes angle, depth and the leverage of a moving contact station"
+    (rational_equal (inward_at apothem) (over 11 (OnePlus 199)) &&
+     rational_equal (inward_at (negate_rational apothem)) (over (-3) (OnePlus 199)) &&
+     rational_equal drifting.excess_inward_mm (over 1 (OnePlus 99)))
+  connection_checks check
+  contact_checks check

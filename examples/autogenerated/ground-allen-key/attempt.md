@@ -20,6 +20,52 @@ Two steady passes still meet in a sharp point. If the two adjacent faces are num
 
 Where a smooth transition is wanted, trim back from an actual intersection along its two surviving edges and join the trim points with a quadratic Bézier whose control point is the old intersection. The curve is tangent to both flats and lies inside the old corner. Each tangent along the curve describes a possible wheel angle and infeed during the roll. Zero trim preserves the sharp meet. The trim may differ at every meet, including a ridge formed by rocking on a single face. The corner shape needs its own measurement or assumption. The pass history, depths and rounding may share a hand-motion source.
 
+## Where the errors meet
+
+![Opposite flats with the same final width and different midlines, followed by a corner plunge that shortens its two flats unequally.](contact-connections.svg)
+
+**One face and its opposite.** Start with the two opposite faces 8 mm apart. Suppose a particular setup removes 0.10 mm per second of engagement on either face. This rate is synthetic. The same ten seconds can produce either of these sections.
+
+| Right / left time | Right / left removal | Final width | Pair midpoint relative to stock |
+| --- | --- | --- | --- |
+| 5 s / 5 s | 0.50 / 0.50 mm | 7.00 mm | Centered |
+| 6 s / 4 s | 0.60 / 0.40 mm | 7.00 mm | 0.10 mm left |
+
+With parallel flats the sum of the two removals sets width. Half their signed difference sets the midpoint. The table transfers one second from one side to the other. Simply adding a second on the right would also narrow the key. Different removal rates on the two faces can change the width even when the total time is fixed.
+
+Tilt makes the pair a function of *where* you look. Pick a tangent direction on the right flat and measure both faces at the same physical station *s* along it. Let *d* stand for excess inward depth at each face midpoint and *k* for the tangent of its signed angular error. Positive angle means counterclockwise on both sides. In millimetres along the rightward nominal normal,
+
+```text
+gap(s)      = 7 − (d_right + d_left) + (k_left − k_right) × s
+midpoint(s) = (d_left − d_right)/2 − (k_right + k_left) × s/2.
+```
+
+Equal tilts keep the faces parallel and move the pair midpoint as you traverse it. Opposed tilts can keep the midpoint fixed while one end opens and the other narrows. These are distances between working face lines at a common station wherever both faces survive. A caliper instead spans the extremal material in its jaw direction.
+
+**One pair and the other two.** Leave the other four faces nominal in the 6 s / 4 s example. All three across-flats widths are exactly 7 mm. To enter an ideal aligned socket, the displaced pair requires a shift 0.10 mm right. The other two pairs together require zero shift. All six walls must accept the same key position, so the aligned fit fails. If the entire hexagon is displaced coherently, a single translation restores the fit. With just an extra inward cut and no protrusion, the old fitting pose remains available.
+
+**The two ends of one flat.** Suppose the wheel line passes through the intended depth at a contact station *p*. At any station *s*, the signed excess inward reach of that line is
+
+```text
+reach(s) = depth_at_press_point + (s − p) × tan(angle).
+```
+
+If you hold one end fixed and tilt, the entire length of the flat is the lever arm at the far end. At 1° the far end of a nominal 7 mm key's flat moves about 0.071 mm from its intended line. Holding the midpoint fixed halves that end error and reverses its sign at the other end.
+
+A late release can perturb several quantities at once. At a fixed target station, the first-order change of reach during an extra instant δt is
+
+```text
+[depth_rate + (s − p) × sec²(angle) × angle_rate − press_point_speed × tan(angle)] × δt.
+```
+
+Angle rate here is in radians per second. Each term uses the **same** δt. In one synthetic example a one-second delay moves the midpoint cut 0.020 mm inward and tips the wheel by about 1°. The new line reaches 0.055 mm past nominal at one end and falls 0.015 mm short at the other. If an earlier pass already reached nominal there, the shorter reach leaves that metal surface where it was. The cut depends on which wheel lines actually touch the surviving material.
+
+**Two flats sharing a corner.** Changing one face moves its junction with each neighbor. Deepening the right flat by 0.10 mm with the neighboring angles correct actually lengthens the right flat and shortens both neighbors. Tilting the right flat around its midpoint instead sends its two meets in opposite radial directions. The interior angle at each meet depends on the difference of its two face errors. With all six errors equal, all six corners remain 120°. Under the midpoint-pivot convention the regular section rotates and its true across-flats width becomes 7 cos(ε) mm, as long as the stock leaves all six ground meets intact.
+
+Holding the wheel on the corner at one intermediate angle gives a bevel. Let *h* be its additional penetration from the old corner along the **wheel normal**. If that normal is θ from the first outward face normal and γ − θ from the second, the two flats lose lengths *h*/sin θ and *h*/sin(γ − θ) along their surfaces. Walking a distance along either flat projects that distance times the sine of its angle onto the wheel normal. These lengths apply while both endpoints still fall on their flats. At a regular corner γ = 60°. With *h* = 0.10 mm a 30°/30° split takes 0.20 mm from each. A 20°/40° split takes 0.292 mm from the first and 0.156 mm from the second.
+
+Extra dwell at a held angle can deepen that same bevel. During a roll, the time and load at each *engaged* angle determine where the next cut begins and how far it advances. A pause partway through can leave a facet in an otherwise rounded transition. The executable replays held contacts in order against the current surface. It accepts a witnessed advance or a rate specified for that contact under its recorded conditions. With only time and pressure it returns the unresolved episode and the last known section. A wheel touching only a small patch can hollow a flat locally. That case requires a footprint and a local removal law and is also reported as unresolved. [General ε-structures](../../../notes/general-epsilon-structures.md)
+
 ## What counts as a fit
 
 Let **key** be one realized section and **opening** the available space in one socket section. A planar fit exists if some rotation and one translation of the *whole* key put it inside the opening. Touching is allowed. A socket can have its own wall-angle errors, inward or outward wall offsets, and local corner restrictions. Positive socket-wall offset narrows the opening. An unspecified socket has an unresolved fit. A nominal 7 mm socket is an explicitly selected example.
@@ -36,6 +82,8 @@ The pure Idriç example takes a list of grinder passes and a local rounding choi
 
 The geometry uses the same exact rational library and host compiler as the welded-frame example. A point is stored as **(x, √3 y)** for Cartesian millimetres (x, y). This makes all six ideal flats and their intersections exact. A face-angle parameter is tan(ε)/√3. A general trial rotation is specified by tan(angle/2)/√3 or by the half-turn. Rational inputs select exact members of these geometric families. Wall inequalities have outward orientation and are invariant under positive rescaling. A local trim fraction from 0 through 1/2 along each incident edge keeps neighboring blends from crossing.
 
-The model and the executable checks are in [AllenKey.idric](AllenKey.idric) and [Main.idric](Main.idric). Build `intervals-idric.ipkg` with the pinned compiler and Chez runtime. Set `IDRIS2_PATH` to the absolute path of the interval checkout's `build/ttc` directory. Give `idris2 --build` the absolute path of this example's `ground-allen-key.ipkg`, then run `build/exec/ground-allen-key` inside the example directory. [Idriç compiler revision](https://github.com/isomorphisms/Idric/tree/2bce7677f513d711875e978bd6f5ad28b9e54d58) · [Exact interval revision](https://github.com/dilapidated-shed/intervals.idr/tree/b3574ac06101f53a97c10839b420e656bd93bf46) · [Welded-frame example](https://github.com/bl4ckb4ll/econometrician/blob/aea83f57a8c764ba3f1f637faf0c3ed00e886ab1/examples/autogenerated/welded-frame-gap-order/attempt.md)
+The original absolute cuts, a cut registered at a press point, and a moving wheel line sampled at a shared timing offset are in [AllenKey.idric](AllenKey.idric). Opposite-pair gaps, midpoints, center consistency and surviving neighboring-face intersections are in [Connections.idric](Connections.idric). Ordered dwell starts from a convex polygon. Its advance is measured along the nominated face axis, so at a tilted hold its equivalent wheel-normal plunge is that advance times cos(ε). A finite set of held angles produces facets. An optional smooth blend describes an additional shape assumption. [ContactHistory.idric](ContactHistory.idric)
 
-All 18 synthetic geometry checks passed on x86-64 Debian with Chez 10.4.1. Five independently rebuilt changes each failed a check when they discarded grinding depth, used only arc endpoints, forced the key to be centered, assumed fit in an unknown socket, or ignored later grinder contacts. These checks use the Idriç implementation directly.
+Build `intervals-idric.ipkg` with the pinned compiler and Chez runtime. Set `IDRIS2_PATH` to the absolute path of the interval checkout's `build/ttc` directory. Give `idris2 --build` the absolute path of this example's `ground-allen-key.ipkg`, then run `build/exec/ground-allen-key` inside the example directory. [Executable checks](Main.idric) · [Idriç compiler revision](https://github.com/isomorphisms/Idric/tree/2bce7677f513d711875e978bd6f5ad28b9e54d58) · [Exact interval revision](https://github.com/dilapidated-shed/intervals.idr/tree/b3574ac06101f53a97c10839b420e656bd93bf46) · [Welded-frame example](https://github.com/bl4ckb4ll/econometrician/blob/aea83f57a8c764ba3f1f637faf0c3ed00e886ab1/examples/autogenerated/welded-frame-gap-order/attempt.md)
+
+All 46 synthetic checks passed on x86-64 Debian with Chez 10.4.1. Rebuilt copies with a reversed pivot sign, an angle frozen during a timed turn, a reversed opposite-face slope sign, a collapsed face counted as an active neighbor, or a dwell measured from the target instead of the remaining material each failed the corresponding check. [Pair and meet checks](ConnectionChecks.idric) · [Dwell and contact checks](ContactChecks.idric)

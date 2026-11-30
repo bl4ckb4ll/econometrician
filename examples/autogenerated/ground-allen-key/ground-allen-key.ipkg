@@ -1,5 +1,5 @@
 package ground-allen-key
 version = 0.1.0
-modules = AllenKey
+modules = AllenKey, Connections, ContactHistory, ConnectionChecks, ContactChecks
 main = Main
 executable = "ground-allen-key"

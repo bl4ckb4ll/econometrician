@@ -43,10 +43,12 @@ record Wall where
   outward : Direction
   limit : ExactRational
 
+export
 projection : Direction → SectionPoint → ExactRational
 projection direction point =
   direction.x_weight × point.x_mm + direction.scaled_y_weight × point.root_three_y_mm
 
+export
 admits : SectionPoint → Wall → Bool
 admits point wall = rational_less_or_equal (projection wall.outward point) wall.limit
 
@@ -88,16 +90,47 @@ record GrinderPass where
   face : HexFace
   setting : FaceSetting
 
+-- Register a depth observed at a place on the face to the midpoint datum
+-- used by every absolute cut. Both tangent coordinates carry the √3 scale.
+export
+pass_through_station : HexFace → FaceSetting → ExactRational → GrinderPass
+pass_through_station face (Setting slope depth_at_station) root_three_along_mm =
+  Grind face (Setting slope (depth_at_station - slope × root_three_along_mm))
+
+-- A local trajectory of wheel lines. The three rates describe one motion
+-- over a caller-specified interval and share one clock.
+public export
+record MovingFaceContact where
+  constructor MovingContact
+  contact_face : HexFace
+  reference_setting_at_station : FaceSetting
+  root_three_reference_station_mm : ExactRational
+  tangent_over_root_three_per_second : ExactRational
+  station_depth_mm_per_second : ExactRational
+  root_three_station_mm_per_second : ExactRational
+
+export
+pass_at_time_offset : MovingFaceContact → ExactRational → GrinderPass
+pass_at_time_offset motion seconds =
+  let Setting slope depth = motion.reference_setting_at_station
+      setting = Setting (slope + seconds × motion.tangent_over_root_three_per_second)
+                        (depth + seconds × motion.station_depth_mm_per_second)
+      station = motion.root_three_reference_station_mm + seconds × motion.root_three_station_mm_per_second
+  in pass_through_station motion.contact_face setting station
+
 -- Express the local cut u + slope v ≤ apothem − depth in stock coordinates.
+export
 face_wall : ExactRational → HexFace → FaceSetting → Wall
 face_wall apothem face (Setting slope depth) =
   let Rotation cosine scaled_sine = face_turn face
   in UpTo (Toward (cosine - 3 × slope × scaled_sine) (scaled_sine + slope × cosine))
           (apothem - depth)
 
+export
 target_apothem : ExactRational
 target_apothem = over 7 (OnePlus 1)
 
+export
 wall_intersection : Wall → Wall → Maybe SectionPoint
 wall_intersection (UpTo (Toward left_x left_y) left_limit)
                   (UpTo (Toward right_x right_y) right_limit) =
@@ -106,6 +139,7 @@ wall_intersection (UpTo (Toward left_x left_y) left_limit)
        Just (At (quotient (left_limit × right_y - left_y × right_limit) determinant)
                 (quotient (left_x × right_limit - left_limit × right_x) determinant))
 
+export
 crossings : List Wall → List SectionPoint
 crossings [] = []
 crossings (wall :: rest) = mapMaybe (wall_intersection wall) rest ++ crossings rest

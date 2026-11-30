@@ -1,0 +1,113 @@
+module ContactChecks
+
+import AllenKey
+import ContactHistory
+import Data.List
+import Interval.Exact
+
+held : HexFace → ExactRational → ExactRational → AdvanceEvidence → HeldContact
+held face slope seconds reading =
+  Hold face slope SupportingLine seconds (Just (whole 2)) reading
+
+synthetic_flat : HexFace → ±Number → HeldContact
+synthetic_flat face seconds =
+  held face (whole 0) (whole seconds) (ConditionalRate "synthetic flat trial" (over 1 (OnePlus 9)))
+
+has_support : ContactOutcome → Direction → ExactRational → Bool
+has_support (AfterContacts key) toward expected = rational_equal (extent key toward) expected
+has_support _ _ _ = False
+
+export
+contact_checks : (Text → Bool → IO ()) → IO ()
+contact_checks check = do
+  let east = Toward (whole 1) (whole 0)
+  let west = Toward (whole (-1)) (whole 0)
+  let nominal = Setting (whole 0) (whole 0)
+  let nominal_hex = map (\face ⇒ Grind face nominal) all_faces
+  let half_width = over 7 (OnePlus 1)
+  let balanced = evolve_contacts [] [synthetic_flat East 5, synthetic_flat West 5]
+  let unequal = evolve_contacts [] [synthetic_flat East 6, synthetic_flat West 4]
+  check "At a shared 0.1 mm/s, 5/5 s and 6/4 s both leave 7 mm across, centered at 0 and -0.1 mm"
+    (has_support balanced east half_width && has_support balanced west half_width &&
+     has_support unequal east (over 17 (OnePlus 4)) && has_support unequal west (over 18 (OnePlus 4)))
+  let other_four = map (\face ⇒ Grind face nominal) [NorthEast, NorthWest, SouthWest, SouthEast]
+  let socket = HexOpening (const nominal) []
+  let check_socket : List HeldContact → SectionFit
+      check_socket history = case evolve_contacts other_four history of
+                               AfterContacts key ⇒ fit_at_angle (Just key) (face_turn East) socket
+                               _ ⇒ NoKeyArea
+  check "Moving one second to the opposite face preserves pair width but the four other flats block recentering"
+    (case (check_socket [synthetic_flat East 5, synthetic_flat West 5],
+           check_socket [synthetic_flat East 6, synthetic_flat West 4]) of
+       (FitsAt offset, BlockedAtAngle) ⇒ rational_equal offset.x_mm (whole 0) &&
+                                         rational_equal offset.root_three_y_mm (whole 0)
+       _ ⇒ False)
+
+  let replay_position = evolve_contacts [Grind East nominal, Grind East nominal] []
+  let revisit = evolve_contacts [Grind East nominal] [synthetic_flat East 1, synthetic_flat East 1]
+  let repeated = evolve_contacts [] (replicate 12 (synthetic_flat East 1))
+  check "Repeating one absolute position is idempotent and successive engaged visits keep removing material"
+    (has_support replay_position east half_width && has_support revisit east (over 33 (OnePlus 9)) &&
+     has_support repeated east (over 14 (OnePlus 4)))
+  let longer = { engaged_seconds := whole 100 } (synthetic_flat East 1)
+  let measured = { advance_evidence := WitnessedAdvance (over 1 (OnePlus 9)) } longer
+  check "A measured retreat is applied once even if the engagement lasted 100 seconds"
+    (has_support (evolve_contacts nominal_hex [measured]) east (over 17 (OnePlus 4)))
+  let unmeasured = held East (whole 0) (whole 8) AdvanceUnknown
+  check "Duration and force alone leave removal unresolved and preserve the section before that visit"
+    (case evolve_contacts [] [synthetic_flat East 2, unmeasured, synthetic_flat West 1] of
+       StoppedAt _ UnmeasuredRemoval prior ⇒
+         rational_equal (extent prior east) (over 19 (OnePlus 4)) &&
+         rational_equal (extent prior west) (whole 4)
+       _ ⇒ False)
+  let local = { reach := LocalFootprint (At (whole 4) (whole 1)) } measured
+  check "A local footprint is deferred instead of cutting across the whole section"
+    (case evolve_contacts [] [local] of
+       StoppedAt _ LocalShapeRequired prior ⇒ rational_equal (extent prior east) (whole 4)
+       _ ⇒ False)
+  check "Zero engagement leaves stock intact and positive material travel at zero duration is inconsistent"
+    (has_support (evolve_contacts [] [{ engaged_seconds := whole 0 } unmeasured]) east (whole 4) &&
+     (case evolve_contacts [] [{ engaged_seconds := whole 0 } measured] of
+        StoppedAt _ TravelWithoutTime _ ⇒ True
+        _ ⇒ False))
+  check "A negative calibration rate, load, duration or material retreat is rejected"
+    ((case evolve_contacts [] [{ advance_evidence := ConditionalRate "invalid" (whole (-1)) } measured] of
+        StoppedAt _ NegativeRate _ ⇒ True
+        _ ⇒ False) &&
+     (case evolve_contacts [] [{ normal_force_newtons := Just (whole (-2)) } measured] of
+        StoppedAt _ NegativeForce _ ⇒ True
+        _ ⇒ False) &&
+     (case evolve_contacts [] [{ engaged_seconds := whole (-3) } measured] of
+        StoppedAt _ NegativeDuration _ ⇒ True
+        _ ⇒ False) &&
+     (case evolve_contacts [] [{ advance_evidence := WitnessedAdvance (whole (-1)) } measured] of
+        StoppedAt _ NegativeTravel _ ⇒ True
+        _ ⇒ False))
+
+  -- In scaled section coordinates the original east/northeast meet is
+  -- (7/2,7/2). The 30-degree supporting wall is x + v/3 = 14/3.
+  -- Eight seconds at the declared rate leaves that wall at 9/2. Holding one
+  -- more second takes it to 215/48. Turning toward east instead exposes the
+  -- intersection (7/2,3), where x + v/6 is 4 before the last 1/48 cut.
+  let mid_slope = over 1 (OnePlus 2)
+  let flank_slope = over 1 (OnePlus 5)
+  let middle_direction = Toward (whole 1) mid_slope
+  let flank_direction = Toward (whole 1) flank_slope
+  let rate = ConditionalRate "synthetic controlled corner trial" (over 1 (OnePlus 47))
+  let middle = held East mid_slope (whole 8) rate
+  let flank = held East flank_slope (whole 1) rate
+  let hold_corner = evolve_contacts nominal_hex [middle, { engaged_seconds := whole 1 } middle]
+  let change_angle = evolve_contacts nominal_hex [middle, flank]
+  check "Holding one attitude deepens a bevel and changing attitude leaves two exposed facets"
+    (has_support hold_corner middle_direction (over 215 (OnePlus 47)) &&
+     has_support change_angle middle_direction (over 9 (OnePlus 1)) &&
+     has_support change_angle flank_direction (over 191 (OnePlus 47)) &&
+     has_support change_angle (Toward (whole 1) (over 1 (OnePlus 3))) (over 407 (OnePlus 95)))
+  -- In reverse order the flank lands at 65/16 and exposes (139/40,141/40)
+  -- on the northeast flat before the long middle contact begins.
+  check "Swapping the same two corner engagements changes which surface the second one first touches"
+    (has_support (evolve_contacts nominal_hex [flank, middle]) middle_direction (over 269 (OnePlus 59)))
+  check "A recorded contact consuming the last section stops the history"
+    (case evolve_contacts nominal_hex [held East (whole 0) (whole 1) (WitnessedAdvance (whole 7))] of
+       NoSectionRemaining ⇒ True
+       _ ⇒ False)
