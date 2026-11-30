@@ -1,0 +1,143 @@
+module Main
+
+import AllenKey
+import Interval.Exact
+import System
+
+-- All error sizes below are synthetic. No readings from the shop are assumed.
+nominal : FaceSetting
+nominal = Setting (whole 0) (whole 0)
+
+east_only : FaceSetting → HexFace → FaceSetting
+east_only setting East = setting
+east_only _ _ = nominal
+
+six_passes : (HexFace → FaceSetting) → List GrinderPass
+six_passes settings = map (\face ⇒ Grind face (settings face)) all_faces
+
+faces_correct : List GrinderPass
+faces_correct = six_passes (const nominal)
+
+width_direction : Direction
+width_direction = Toward (whole 1) (whole 0)
+
+meet_direction : Direction
+meet_direction = Toward (whole 3) (whole 1)
+
+has_extent : Maybe KeySection → Direction → ExactRational → Bool
+has_extent Nothing _ _ = False
+has_extent (Just key) direction expected = rational_equal (extent key direction) expected
+
+at_point : SectionPoint → CornerTrim → SectionPoint → CornerTrim
+at_point wanted trim point =
+  if rational_equal wanted.x_mm point.x_mm && rational_equal wanted.root_three_y_mm point.root_three_y_mm
+    then trim else sharp
+
+fits_centered : SectionFit → Bool
+fits_centered (FitsAt offset) =
+  rational_equal offset.x_mm (whole 0) && rational_equal offset.root_three_y_mm (whole 0)
+fits_centered _ = False
+
+blocked : SectionFit → Bool
+blocked BlockedAtAngle = True
+blocked _ = False
+
+shifted_socket : HexFace → FaceSetting
+shifted_socket face = Setting (whole 0) (case face of
+  East ⇒ over (-1) (OnePlus 4)
+  NorthEast ⇒ over (-1) (OnePlus 9)
+  NorthWest ⇒ over 1 (OnePlus 9)
+  West ⇒ over 1 (OnePlus 4)
+  SouthWest ⇒ over 1 (OnePlus 9)
+  SouthEast ⇒ over (-1) (OnePlus 9))
+
+check : Text → Bool → IO ()
+check label True = putStrLn ("PASS " ++ label)
+check label False = do
+  putStrLn ("FAIL " ++ label)
+  exitFailure
+
+main : IO ()
+main = do
+  let apothem = over 7 (OnePlus 1)
+  let key = ground_key faces_correct (const sharp)
+  let aligned = face_turn East
+  let socket = HexOpening (const nominal) []
+  check "Untouched stock is 8 mm across, even if a pass misses it"
+    (has_extent (ground_key [Grind East (Setting (whole 0) (whole (-2)))] (const sharp))
+                width_direction (whole 4))
+  check "Six nominal passes give 7 mm across flats and the sharp meet"
+    (has_extent key width_direction apothem && has_extent key meet_direction (whole 14) &&
+     fits_centered (fit_at_angle key aligned socket))
+  check "Rotating by 60 degrees fits and an intermediate turn interferes"
+    (fits_centered (fit_at_angle key (face_turn NorthEast) socket) &&
+     blocked (fit_at_angle key (turn_from_half_angle_slope (over 1 (OnePlus 9))) socket))
+
+  let deep = east_only (Setting (whole 0) (over 1 (OnePlus 9)))
+  let overground = ground_key (six_passes deep) (const sharp)
+  check "A 0.10 mm overgrind moves only the east flat from 3.50 to 3.40 mm"
+    (has_extent overground width_direction (over 17 (OnePlus 4)) &&
+     has_extent overground (Toward (whole (-1)) (whole 0)) apothem &&
+     has_extent overground (Toward (whole 1) (whole 1)) (whole 7) &&
+     has_extent overground (Toward (whole (-1)) (whole (-1))) (whole 7))
+  let tilted = east_only (Setting (over 1 (OnePlus 99)) (whole 0))
+  let tilted_key = ground_key (six_passes tilted) (const sharp)
+  check "A steady tilt leaves a projecting sharp corner at x = 357/101 mm"
+    (has_extent tilted_key width_direction (over 357 (OnePlus 100)) &&
+     blocked (fit_at_angle tilted_key aligned socket))
+  check "The tilted key fits an opening with the corresponding tilted wall"
+    (fits_centered (fit_at_angle tilted_key aligned (HexOpening tilted [])) &&
+     blocked (fit_at_angle key aligned (HexOpening tilted [])))
+  let turned_socket = HexOpening (\face ⇒ case face of
+                          NorthEast ⇒ tilted East
+                          _ ⇒ nominal) []
+  check "A matching tilted wall one face counterclockwise requires the signed turn"
+    (fits_centered (fit_at_angle tilted_key (face_turn NorthEast) turned_socket) &&
+     blocked (fit_at_angle tilted_key (face_turn SouthEast) turned_socket))
+
+  Just quarter ← pure (trim_fraction (over 1 (OnePlus 3)))
+    | Nothing ⇒ do
+        putStrLn "FAIL valid local trim"
+        exitFailure
+  let rounded = ground_key faces_correct (at_point (At apothem apothem) quarter)
+  let corner_stop = \limit ⇒ HexOpening (const nominal) [UpTo meet_direction limit]
+  check "Rounding one meet keeps the east flat and gives corner extent 105/8"
+    (has_extent rounded width_direction apothem &&
+     has_extent rounded meet_direction (over 105 (OnePlus 7)))
+  check "An oblique wall reaches its maximum at two thirds along the blend"
+    (has_extent rounded (Toward (whole 2) (whole 1)) (over 119 (OnePlus 11)))
+  check "The rounded meet touches a corner stop that blocks the sharp key"
+    (fits_centered (fit_at_angle rounded aligned (corner_stop (over 105 (OnePlus 7)))) &&
+     blocked (fit_at_angle key aligned (corner_stop (over 105 (OnePlus 7)))))
+  check "A tighter corner stop catches the arc between its two endpoints"
+    (blocked (fit_at_angle rounded aligned (corner_stop (whole 13))))
+  let rocking = [Grind East (tilted East), Grind East (Setting (over (-1) (OnePlus 99)) (whole 0))]
+  let rocked = ground_key (faces_correct ++ rocking) (at_point (At apothem (whole 0)) quarter)
+  check "Rocking on one flat and blending its new ridge lowers its middle"
+    (has_extent rocked width_direction (over 5537 (OnePlus 1583)))
+  check "Repeating contacts in reverse order leaves the same exposed ridge"
+    (has_extent (ground_key (reverse (rocking ++ faces_correct ++ rocking))
+                  (at_point (At apothem (whole 0)) quarter))
+                width_direction (over 5537 (OnePlus 1583)))
+
+  let tight = HexOpening (east_only (Setting (whole 0) (over 1 (OnePlus 19)))) []
+  check "A socket wall 0.05 mm inward blocks the nominal key and admits the overground one"
+    (blocked (fit_at_angle key aligned tight) && fits_centered (fit_at_angle overground aligned tight))
+  check "An off-center socket returns the required 0.20 mm translation"
+    (case fit_at_angle key aligned (HexOpening shifted_socket []) of
+       FitsAt offset ⇒ rational_equal offset.x_mm (over 1 (OnePlus 4)) &&
+                       rational_equal offset.root_three_y_mm (whole 0)
+       _ ⇒ False)
+  check "An unspecified socket leaves fit unresolved"
+    (case fit_at_angle key aligned Unspecified of
+       SocketUnknown ⇒ True
+       _ ⇒ False)
+  check "Grinding the section down to a line leaves no key area"
+    (case fit_at_angle (ground_key (Grind East (Setting (whole 0) (whole 7)) :: faces_correct)
+                           (const sharp)) aligned socket of
+       NoKeyArea ⇒ True
+       _ ⇒ False)
+  check "Negative trim and trim beyond half an edge are rejected"
+    (case (trim_fraction (over (-1) (OnePlus 9)), trim_fraction (over 3 (OnePlus 3))) of
+       (Nothing, Nothing) ⇒ True
+       _ ⇒ False)

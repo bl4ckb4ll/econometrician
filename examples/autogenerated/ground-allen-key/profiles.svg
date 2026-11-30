@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="597.6pt" height="295.2pt" viewBox="0 0 597.6 295.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Fitting one rounded meet</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Fitting one rounded meet</dc:title>
+    <dc:description>An 8 mm blank and a 7 mm key. A magnified corner shows a rounded key touching a straight local socket wall that excludes the sharp corner.</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 295.2
+L 597.6 295.2
+L 597.6 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 236.554782 202.580955
+L 236.554782 131.179522
+Q 236.554782 107.379045 215.942964 95.478806
+L 154.107509 59.77809
+L 71.660237 107.379045
+L 71.660237 202.580955
+L 154.107509 250.18191
+z
+" clip-path="url(#p9cf02df88b)" style="fill: #dcefea; stroke: #006a64; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 212.527291 132.837018
+L 241.266055 132.837018
+L 241.266055 91.377818
+L 212.527291 91.377818
+L 212.527291 132.837018
+z
+" clip-path="url(#p9cf02df88b)" style="fill: none; stroke: #a44126; stroke-width: 1.15; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 248.332964 209.381092
+L 248.332964 100.578908
+L 154.107509 46.177817
+L 59.882055 100.578908
+L 59.882055 209.381092
+L 154.107509 263.782183
+L 248.332964 209.381092
+" clip-path="url(#p9cf02df88b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: #76848a; stroke-width: 1.5"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 73.225484 166.758182
+Q 154.107509 166.758182 234.989535 166.758182
+" style="fill: none; stroke: #182e38; stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 77.625484 168.958182
+L 73.225484 166.758182
+L 77.625484 164.558182
+" style="fill: none; stroke: #182e38; stroke-width: 1.4; stroke-linecap: round"/>
+    <path d="M 230.589535 164.558182
+L 234.989535 166.758182
+L 230.589535 168.958182
+" style="fill: none; stroke: #182e38; stroke-width: 1.4; stroke-linecap: round"/>
+   </g>
+   <g id="text_1">
+    <g id="patch_5">
+     <path d="M 133.293291 174.998963
+L 174.921728 174.998963
+L 174.921728 158.517401
+L 133.293291 158.517401
+z
+" style="fill: #dcefea"/>
+    </g>
+    <text style="font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #182e38" x="154.107509" y="170.345369" transform="rotate(-0 154.107509 170.345369)">7 mm</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="43.3926" y="60.754545" transform="rotate(-0 43.3926 60.754545)">8 mm stock</text>
+   </g>
+   <g id="patch_6">
+    <path d="M 90.75895 65.094288
+Q 91.682943 72.322767 92.606936 79.551247
+" style="fill: none; stroke: #76848a; stroke-linecap: round"/>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="33.970055" y="32.376" transform="rotate(-0 33.970055 32.376)">Across opposite flats</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="FillBetweenPolyCollection_1">
+    <path d="M 328.369881 -115.017497
+L 328.369881 -85.986282
+L 577.790202 346.022386
+L 577.790202 -115.017497
+L 577.790202 -115.017497
+L 328.369881 -115.017497
+z
+" clip-path="url(#p873849553b)" style="fill: #fae8df; stroke: #fae8df"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 490.493089 635.828201
+L 490.493089 257.820616
+Q 490.493089 131.818088 381.371699 68.816824
+L 54.007528 -120.186968
+L -382.478033 131.818088
+L -382.478033 635.828201
+L 54.007528 887.833257
+z
+" clip-path="url(#p873849553b)" style="fill: #dcefea; stroke: #006a64; stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 490.493089 257.820616
+L 490.493089 131.818088
+L 381.371699 68.816824
+" clip-path="url(#p873849553b)" style="fill: none; stroke-dasharray: 5.25,3.75; stroke-dashoffset: 0; stroke: #76848a; stroke-width: 1.5"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 377.436734 -1
+L 549.025234 296.2
+" clip-path="url(#p873849553b)" style="fill: none; stroke: #a44126; stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_4">
+    <defs>
+     <path id="m4544f40b8b" d="M 0 2.5
+C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767
+C 2.236584 1.29895 2.5 0.663008 2.5 0
+C 2.5 -0.663008 2.236584 -1.29895 1.767767 -1.767767
+C 1.29895 -2.236584 0.663008 -2.5 0 -2.5
+C -0.663008 -2.5 -1.29895 -2.236584 -1.767767 -1.767767
+C -2.236584 -1.29895 -2.5 -0.663008 -2.5 0
+C -2.5 0.663008 -2.236584 1.29895 -1.767767 1.767767
+C -1.29895 2.236584 -0.663008 2.5 0 2.5
+z
+" style="stroke: #006a64"/>
+    </defs>
+    <g clip-path="url(#p873849553b)">
+     <use xlink:href="#m4544f40b8b" x="463.212742" y="147.568404" style="fill: #006a64; stroke: #006a64"/>
+    </g>
+   </g>
+   <g id="patch_8">
+    <path d="M 502.509295 76.725695
+Q 474.265776 95.263045 446.022258 113.800395
+" style="fill: none; stroke: #a44126; stroke-width: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #a44126" x="484.257581" y="71.341751" transform="rotate(-0 484.257581 71.341751)">Socket wall</text>
+   </g>
+   <g id="patch_9">
+    <path d="M 518.726046 122.402995
+Q 505.559052 126.793908 492.392059 131.184822
+" style="fill: none; stroke: #76848a; stroke-width: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="510.446715" y="117.48451" transform="rotate(-0 510.446715 117.48451)">Sharp meet</text>
+   </g>
+   <g id="patch_10">
+    <path d="M 413.253114 171.122396
+Q 437.328812 159.771655 461.404511 148.420914
+" style="fill: none; stroke: #006a64; stroke-width: 0.9; stroke-linecap: round"/>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="374.51264" y="182.333794" transform="rotate(-0 374.51264 182.333794)">Contact</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 12px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #006a64" x="359.547421" y="255.371679" transform="rotate(-0 359.547421 255.371679)">Key</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 15px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="337.099592" y="32.376" transform="rotate(-0 337.099592 32.376)">At one rounded meet</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p9cf02df88b">
+   <rect x="33.970055" y="38.376" width="240.274909" height="233.208"/>
+  </clipPath>
+  <clipPath id="p873849553b">
+   <rect x="337.099592" y="38.376" width="230.713797" height="233.208"/>
+  </clipPath>
+ </defs>
+</svg>

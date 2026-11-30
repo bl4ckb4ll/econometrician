@@ -1,0 +1,227 @@
+module AllenKey
+
+import Data.List
+import Interval.Exact
+import Interval.Product
+import Interval.Reciprocal
+
+-- Local arithmetic on the same exact scalars as the frame example.
+private
+Num ExactRational where
+  (+) = add_rational
+  (*) = multiply_rational
+  fromInteger = whole
+
+private
+Neg ExactRational where
+  negate = negate_rational
+  (-) = subtract_rational
+
+compare_scalar : ExactRational → ExactRational → Ordering
+compare_scalar left right =
+  if rational_less left right then LT else if rational_equal left right then EQ else GT
+
+-- Every call site has excluded a zero divisor.
+quotient : ExactRational → ExactRational → ExactRational
+quotient numerator divisor = numerator × reciprocal_assuming_nonzero divisor
+
+public export
+record SectionPoint where
+  constructor At
+  x_mm : ExactRational
+  root_three_y_mm : ExactRational
+
+public export
+record Direction where
+  constructor Toward
+  x_weight : ExactRational
+  scaled_y_weight : ExactRational
+
+public export
+record Wall where
+  constructor UpTo
+  outward : Direction
+  limit : ExactRational
+
+projection : Direction → SectionPoint → ExactRational
+projection direction point =
+  direction.x_weight × point.x_mm + direction.scaled_y_weight × point.root_three_y_mm
+
+admits : SectionPoint → Wall → Bool
+admits point wall = rational_less_or_equal (projection wall.outward point) wall.limit
+
+public export
+data HexFace = East | NorthEast | NorthWest | West | SouthWest | SouthEast
+
+public export
+all_faces : List HexFace
+all_faces = [East, NorthEast, NorthWest, West, SouthWest, SouthEast]
+
+-- (cos(angle), sin(angle)/√3) for a physical rotation of the section.
+export
+data Turn = Rotation ExactRational ExactRational
+
+export
+face_turn : HexFace → Turn
+face_turn East = Rotation 1 0
+face_turn NorthEast = Rotation (over 1 (OnePlus 1)) (over 1 (OnePlus 1))
+face_turn NorthWest = Rotation (over (-1) (OnePlus 1)) (over 1 (OnePlus 1))
+face_turn West = Rotation (-1) 0
+face_turn SouthWest = Rotation (over (-1) (OnePlus 1)) (over (-1) (OnePlus 1))
+face_turn SouthEast = Rotation (over 1 (OnePlus 1)) (over (-1) (OnePlus 1))
+
+export
+turn_from_half_angle_slope : ExactRational → Turn
+turn_from_half_angle_slope slope =
+  let term = 3 × slope × slope
+  in Rotation (quotient (1 - term) (1 + term)) (quotient (2 × slope) (1 + term))
+
+public export
+record FaceSetting where
+  constructor Setting
+  tangent_over_root_three : ExactRational
+  excess_inward_mm : ExactRational
+
+public export
+record GrinderPass where
+  constructor Grind
+  face : HexFace
+  setting : FaceSetting
+
+-- Express the local cut u + slope v ≤ apothem − depth in stock coordinates.
+face_wall : ExactRational → HexFace → FaceSetting → Wall
+face_wall apothem face (Setting slope depth) =
+  let Rotation cosine scaled_sine = face_turn face
+  in UpTo (Toward (cosine - 3 × slope × scaled_sine) (scaled_sine + slope × cosine))
+          (apothem - depth)
+
+target_apothem : ExactRational
+target_apothem = over 7 (OnePlus 1)
+
+wall_intersection : Wall → Wall → Maybe SectionPoint
+wall_intersection (UpTo (Toward left_x left_y) left_limit)
+                  (UpTo (Toward right_x right_y) right_limit) =
+  let determinant = left_x × right_y - left_y × right_x
+  in if rational_equal determinant 0 then Nothing else
+       Just (At (quotient (left_limit × right_y - left_y × right_limit) determinant)
+                (quotient (left_x × right_limit - left_limit × right_x) determinant))
+
+crossings : List Wall → List SectionPoint
+crossings [] = []
+crossings (wall :: rest) = mapMaybe (wall_intersection wall) rest ++ crossings rest
+
+compare_points : SectionPoint → SectionPoint → Ordering
+compare_points left right =
+  case compare_scalar left.x_mm right.x_mm of
+    EQ ⇒ compare_scalar left.root_three_y_mm right.root_three_y_mm
+    order ⇒ order
+
+-- Keep the counterclockwise boundary. Collinear intersections on a flat
+-- are interior to that edge and must not become artificial rounded meets.
+push_corner : SectionPoint → List SectionPoint → List SectionPoint
+push_corner point stack@(tip :: previous :: rest) =
+  let turn = (tip.x_mm - previous.x_mm) × (point.root_three_y_mm - previous.root_three_y_mm)
+           - (tip.root_three_y_mm - previous.root_three_y_mm) × (point.x_mm - previous.x_mm)
+  in if rational_less 0 turn then point :: stack else push_corner point (previous :: rest)
+push_corner point stack = point :: stack
+
+outline : List Wall → List SectionPoint
+outline walls =
+  let feasible = filter (\point ⇒ all (admits point) walls) (crossings walls)
+      ordered = nubBy (\left, right ⇒ compare_points left right ≟ EQ) (sortBy compare_points feasible)
+      chain = \points ⇒ reverse (drop 1 (foldl (flip push_corner) [] points))
+  in chain ordered ++ chain (reverse ordered)
+
+export
+data CornerTrim = Setback ExactRational
+
+export
+sharp : CornerTrim
+sharp = Setback 0
+
+export
+trim_fraction : ExactRational → Maybe CornerTrim
+trim_fraction fraction =
+  if rational_less fraction 0 || rational_less (over 1 (OnePlus 1)) fraction
+    then Nothing else Just (Setback fraction)
+
+between : SectionPoint → SectionPoint → ExactRational → SectionPoint
+between start finish fraction =
+  At (start.x_mm + fraction × (finish.x_mm - start.x_mm))
+     (start.root_three_y_mm + fraction × (finish.root_three_y_mm - start.root_three_y_mm))
+
+data CornerArc = Blend SectionPoint SectionPoint SectionPoint
+
+round_meet : (SectionPoint → CornerTrim) → SectionPoint → SectionPoint → SectionPoint → CornerArc
+round_meet trim previous corner following =
+  let Setback fraction = trim corner
+  in Blend (between corner previous fraction) corner (between corner following fraction)
+
+export
+data KeySection = Profile CornerArc (List CornerArc)
+
+round_next_meets : (SectionPoint → CornerTrim) → SectionPoint → SectionPoint →
+                   List SectionPoint → List CornerArc
+round_next_meets _ _ _ [] = []
+round_next_meets trim previous corner (following :: rest) =
+  round_meet trim previous corner following :: round_next_meets trim corner following rest
+
+export
+ground_key : List GrinderPass → (SectionPoint → CornerTrim) → Maybe KeySection
+ground_key passes trim =
+  let stock = map (\face ⇒ face_wall 4 face (Setting 0 0)) all_faces
+      cuts = map (\pass ⇒ face_wall target_apothem pass.face pass.setting) passes
+  in case outline (stock ++ cuts) of
+       first :: second :: third :: rest ⇒
+         Just (Profile (round_meet trim first second third)
+                       (round_next_meets trim second third (rest ++ [first, second])))
+       _ ⇒ Nothing
+
+-- The straight segments between adjacent arcs attain their maxima at the
+-- arc endpoints. A bowed arc can attain its maximum strictly between them.
+arc_extent : Direction → CornerArc → ExactRational
+arc_extent direction (Blend start corner finish) =
+  let entry = projection direction start
+      tip = projection direction corner
+      exit = projection direction finish
+  in if rational_less entry tip && rational_less exit tip
+       then entry + quotient ((tip - entry) × (tip - entry)) ((tip - entry) + (tip - exit))
+       else if rational_less entry exit then exit else entry
+
+export
+extent : KeySection → Direction → ExactRational
+extent (Profile first rest) direction =
+  foldl (\largest, next ⇒ if rational_less largest next then next else largest)
+        (arc_extent direction first) (map (arc_extent direction) rest)
+
+public export
+data SocketSection = Unspecified | HexOpening (HexFace → FaceSetting) (List Wall)
+
+translation_wall : KeySection → Turn → Wall → Wall
+translation_wall key (Rotation cosine scaled_sine) wall =
+  let Toward horizontal vertical = wall.outward
+      key_direction = Toward (horizontal × cosine + 3 × vertical × scaled_sine)
+                             (vertical × cosine - horizontal × scaled_sine)
+  in { limit := wall.limit - extent key key_direction } wall
+
+-- A feasible bounded polygon, segment or singleton has a vertex. For the
+-- parallel-only case, try a point on each boundary as well as the origin.
+axis_intercept : Wall → Maybe SectionPoint
+axis_intercept (UpTo (Toward horizontal vertical) limit) =
+  if not (rational_equal horizontal 0) then Just (At (quotient limit horizontal) 0) else
+  if not (rational_equal vertical 0) then Just (At 0 (quotient limit vertical)) else Nothing
+
+public export
+data SectionFit = NoKeyArea | SocketUnknown | BlockedAtAngle | FitsAt SectionPoint
+
+export
+fit_at_angle : Maybe KeySection → Turn → SocketSection → SectionFit
+fit_at_angle Nothing _ _ = NoKeyArea
+fit_at_angle (Just _) _ Unspecified = SocketUnknown
+fit_at_angle (Just key) turn (HexOpening settings extra_walls) =
+  let socket = map (\face ⇒ face_wall target_apothem face (settings face)) all_faces ++ extra_walls
+      allowed = map (translation_wall key turn) socket
+      candidates = At 0 0 :: (crossings allowed ++ mapMaybe axis_intercept allowed)
+  in case find (\point ⇒ all (admits point) allowed) candidates of
+       Just offset ⇒ FitsAt offset
+       Nothing ⇒ BlockedAtAngle
