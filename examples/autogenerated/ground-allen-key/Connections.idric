@@ -1,0 +1,72 @@
+module Connections
+
+import AllenKey
+import Interval.Exact
+import Interval.Product
+
+counterclockwise : HexFace → HexFace
+counterclockwise East = NorthEast
+counterclockwise NorthEast = NorthWest
+counterclockwise NorthWest = West
+counterclockwise West = SouthWest
+counterclockwise SouthWest = SouthEast
+counterclockwise SouthEast = East
+
+opposite : HexFace → HexFace
+opposite face = counterclockwise (counterclockwise (counterclockwise face))
+
+public export
+record PairReading where
+  constructor PairAtStation
+  signed_gap_mm : ExactRational
+  midpoint_mm : ExactRational
+
+-- Use the selected face's nominal normal for both endpoints. The station
+-- is √3 times signed tangent distance in mm from its nominal midpoint.
+-- The opposite face sees the same physical station with reversed sign.
+-- These are supporting-line readings. Other faces, the stock or a later
+-- corner pass can bound the material before either line is reached.
+export
+opposite_pair_at : (HexFace → FaceSetting) → HexFace → ExactRational → PairReading
+opposite_pair_at settings face scaled_station =
+  let selected = settings face
+      across = settings (opposite face)
+      upper = subtract_rational (subtract_rational target_apothem selected.excess_inward_mm)
+                                (multiply_rational selected.tangent_over_root_three scaled_station)
+      lower = subtract_rational (subtract_rational across.excess_inward_mm target_apothem)
+                                (multiply_rational across.tangent_over_root_three scaled_station)
+  in PairAtStation (subtract_rational upper lower)
+                   (multiply_rational (over 1 (OnePlus 1)) (add_rational upper lower))
+
+-- The meet with the next face counterclockwise, before additional rocking
+-- passes or corner blending. Each named flat must survive with positive
+-- length on the bounded stock after all six cuts. A feasible point where
+-- one of the named cuts only touches a third cut's vertex is insufficient.
+export
+adjacent_face_meet : (HexFace → FaceSetting) → HexFace → Maybe SectionPoint
+adjacent_face_meet settings face = do
+  let cut = \side ⇒ face_wall target_apothem side (settings side)
+      first = cut face
+      second = cut (counterclockwise face)
+  meet ← wall_intersection first second
+  let stock = \side ⇒ face_wall (whole 4) side (Setting (whole 0) (whole 0))
+      walls = map cut all_faces ++ map stock all_faces
+      feasible = \point ⇒ all (admits point) walls
+      vertices = filter feasible (crossings walls)
+      continues = \wall, neighbor ⇒ any (\point ⇒
+        rational_equal (projection wall.outward point) wall.limit &&
+        rational_less (projection neighbor.outward point) neighbor.limit) vertices
+  if feasible meet && continues first second && continues second first
+    then Just meet else Nothing
+
+-- For untilted faces, NE − NW = E as unit normals. The three pair
+-- midpoints can come from one translation exactly when E − NE + NW = 0.
+-- A tilted pair has a station-dependent midpoint or projected gap.
+export
+aligned_center_residual : (HexFace → FaceSetting) → Maybe ExactRational
+aligned_center_residual settings =
+  let aligned = \face ⇒ rational_equal (settings face).tangent_over_root_three (whole 0)
+      center = \face ⇒ (opposite_pair_at settings face (whole 0)).midpoint_mm
+  in if all aligned all_faces
+       then Just (add_rational (subtract_rational (center East) (center NorthEast)) (center NorthWest))
+       else Nothing
