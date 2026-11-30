@@ -84,6 +84,27 @@ contact_checks check = do
         StoppedAt _ NegativeTravel _ ⇒ True
         _ ⇒ False))
 
+  -- Start at the upper east tip (7/2,7/2) with x + v/100 = 707/200.
+  -- Each one-second visit has a separately witnessed retreat of 7/200.
+  -- Its line meets the old east flat at v = 0, then v = -7/2, then below
+  -- the old lower tip. Direction (1,1/200) exposes that crossing while it
+  -- exists. The two neighboring flats satisfy x + v = 7 and x - v = 7.
+  let held_tilt = held East (over 1 (OnePlus 99)) (whole 1) (WitnessedAdvance (over 7 (OnePlus 199)))
+  let halfway = evolve_contacts nominal_hex [held_tilt]
+  let at_tip = evolve_contacts nominal_hex [held_tilt, held_tilt]
+  let past_tip = evolve_contacts nominal_hex [held_tilt, held_tilt, held_tilt]
+  let crossing_direction = Toward (whole 1) (over 1 (OnePlus 199))
+  let upper_corner = Toward (whole 3) (whole 1)
+  let lower_corner = Toward (whole 3) (whole (-1))
+  check "At fixed tilt, further engagement takes half the old flat, reaches its last tip, then replaces the entire flat"
+    (has_support halfway east half_width && has_support halfway crossing_direction half_width &&
+     has_support halfway upper_corner (over 1379 (OnePlus 98)) && has_support halfway lower_corner (whole 14) &&
+     has_support at_tip east half_width && has_support at_tip crossing_direction (over 1393 (OnePlus 399)) &&
+     has_support at_tip lower_corner (whole 14) &&
+     has_support past_tip east (over 350 (OnePlus 100)) &&
+     has_support past_tip upper_corner (over 455 (OnePlus 32)) &&
+     has_support past_tip lower_corner (over 1407 (OnePlus 100)))
+
   -- In scaled section coordinates the original east/northeast meet is
   -- (7/2,7/2). The 30-degree supporting wall is x + v/3 = 14/3.
   -- Eight seconds at the declared rate leaves that wall at 9/2. Holding one
