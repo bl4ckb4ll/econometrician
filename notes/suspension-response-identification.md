@@ -10,7 +10,7 @@ This is the Econometrician in a Box companion to the owner's discussion of how i
 
 The [ASE derivation](https://github.com/the-twin-pines/ASE/blob/a4-suspension-steering/notes/dakota-cam-jacobian-curvature.md) supplies the suspension setting and existing mathematical model. Its inspected source blob at this cross-post was `4e0e47d6813db3c4dc5bc1dd68f23f9c98fe9287`. [ASE's evidence plan](https://github.com/the-twin-pines/ASE/blob/a4-suspension-steering/notes/suspension-response-cross-repository.md) owns physical and measurement validity.
 
-[Fulton](https://github.com/walnut-burgundy/fulton/blob/main/references/mikhail-gromov/suspension-response-geometry.md) separates response nonlinearity from geometric curvature. [Coxeter](https://github.com/isomorphismes/coxeter/blob/main/notes/suspension-response-structure.md) records the mathematical structures and transformation laws. The inference formulas below are derived for their stated models; they are not a claim that Gromov studied econometric identification or this truck.
+[Fulton](https://github.com/walnut-burgundy/fulton/blob/fulton/references/mikhail-gromov/suspension-response-geometry.md) separates response nonlinearity from geometric curvature. [Coxeter](https://github.com/walnut-burgundy/coxeter/blob/coxeter/notes/suspension-response-structure.md) records the mathematical structures and transformation laws. The inference formulas below are derived for their stated models; they are not a claim that Gromov studied econometric identification or this truck.
 
 ## 1. Define the estimand before fitting anything
 

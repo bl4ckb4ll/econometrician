@@ -8,7 +8,7 @@ Conversation date: 2026-09-11. **Status: retained numerical experiment. Actual v
 - [Complete results](dakota_caster_recheck_results.json): all 22 fits, observations used in each scenario, predicted camber, residuals, derivative-based uncertainties, Huber factors, inclusion masks, and iteration counts. Only JSON whitespace was compacted; no keys or values were changed.
 - [Reproduction receipt](verification.json): source/result identities, runtime versions, and the host-side rerun result.
 
-This snapshot is kept in both [Econometrician](https://github.com/bl4ckb4ll/econometrician/tree/main/notes/dakota-caster-recheck) and [ASE's existing A4 branch](https://github.com/the-twin-pines/ASE/tree/a4-suspension-steering/notes/dakota-caster-recheck). It follows [Econometrician #2](https://github.com/bl4ckb4ll/econometrician/issues/2) and [ASE #4](https://github.com/the-twin-pines/ASE/issues/4). It does not add a method to the Econometrician dispatcher, alter its IID-mean bootstrap, or relax ASE's alignment gates. NumPy and SciPy are optional dependencies of this standalone experiment only.
+This snapshot is kept in both [Econometrician](https://github.com/bl4ckb4ll/econometrician/tree/econometrician/notes/dakota-caster-recheck) and [ASE's existing A4 branch](https://github.com/the-twin-pines/ASE/tree/a4-suspension-steering/notes/dakota-caster-recheck). It follows [Econometrician #2](https://github.com/bl4ckb4ll/econometrician/issues/2) and [ASE #4](https://github.com/the-twin-pines/ASE/issues/4). It does not add a method to the Econometrician dispatcher, alter its IID-mean bootstrap, or relax ASE's alignment gates. NumPy and SciPy are optional dependencies of this standalone experiment only.
 
 ## What is being compared
 

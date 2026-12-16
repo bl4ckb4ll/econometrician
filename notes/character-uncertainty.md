@@ -5,8 +5,8 @@ Status: design note, 2026-10-06. This revives an older character-uncertainty ide
 ## Companion notes
 
 - [Idriç](https://github.com/isomorphisms/Idric/blob/Idriç/_/character-uncertainty.md)
-- [ARM Thumb](https://github.com/fuego-ironworks/idric-arm-thumb/blob/main/_/character-uncertainty.md)
-- [ICK](https://github.com/dilapidated-shed/ick/blob/main/docs/character-uncertainty.md)
+- [ARM Thumb](https://github.com/fuego-ironworks/idric-arm-thumb/blob/idric-arm-thumb/_/character-uncertainty.md)
+- [ICK](https://github.com/isomorphisms/ick/blob/ick/docs/character-uncertainty.md)
 
 ## Statistical object
 
