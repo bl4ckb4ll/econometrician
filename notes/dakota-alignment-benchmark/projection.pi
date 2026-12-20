@@ -1,0 +1,78 @@
+"""Check each stationary branch against Fulton's nearest-curve calculation."""
+from builtins import RuntimeError, ValueError, ZeroDivisionError
+from pathlib import Path
+import math
+import sys
+import nearest_curve
+from dakota_benchmark import curvature
+
+
+def evaluate(tangent ∈ float, offset ∈ float, kappa ∈ float, tolerance ∈ float) → str:
+    # The correspondence only applies to an interior normal foot in arc length.
+    if not math.isfinite(tangent):
+        raise ValueError("tangent perturbation must be finite")
+    kind ∈ str ← nearest_curve.classify(offset, kappa, tolerance)
+    derivative ∈ float ← nearest_curve.second_derivative(offset, kappa)
+    recovered ∈ float ← curvature.nearest_curve_second_derivative(offset, kappa)
+    if derivative != recovered:
+        raise RuntimeError("distance second derivatives disagree")
+    try:
+        response ∈ float ← curvature.nearest_curve_inverse_sensitivity(tangent, offset, kappa, tolerance)
+    except ZeroDivisionError:
+        if kind != "singular":
+            raise
+        value ← ""
+    except ValueError:
+        if kind != "maximum":
+            raise
+        value ← ""
+    else:
+        if kind != "minimum":
+            raise RuntimeError("benchmark inverted a non-minimizing or unresolved branch")
+        expected ∈ float ← nearest_curve.inverse_sensitivity(tangent, offset, kappa, tolerance)
+        if response != expected:
+            raise RuntimeError("local arc-length sensitivities disagree")
+        value ← str(expected)
+    return str(derivative) + "\t" + kind + "\t" + value
+
+
+def report(lines ∈ list[str], checking ∈ bool) → str:
+    header ← "case_id\ttangent_dot_observation_perturbation\tnormal_offset\tsigned_curvature\ttolerance"
+    if checking:
+        header ← header + "\tsecond_derivative\tclassification\tinverse_sensitivity"
+    if len(lines) < 2 or lines[0] != header:
+        raise ValueError("expected a tab-separated header and at least one branch")
+    seen ∈ list[str] ← []
+    output ← "case_id\tsecond_derivative\tclassification\tlocal_delta_s"
+    for line in lines[1:]:
+        fields ∈ list[str] ← line.split("\t")
+        if len(fields) != (8 if checking else 5):
+            raise ValueError("incorrect field count")
+        name ← fields[0]
+        if not name.strip() or name ∈ seen:
+            raise ValueError("missing or repeated case ID")
+        seen.append(name)
+        result ← evaluate(float(fields[1]), float(fields[2]), float(fields[3]), float(fields[4]))
+        if checking:
+            observed ∈ list[str] ← result.split("\t")
+            if float(observed[0]) != float(fields[5]) or observed[1] != fields[6]:
+                raise RuntimeError("wrong branch for " + name)
+            if observed[1] == "minimum":
+                if float(observed[2]) != float(fields[7]):
+                    raise RuntimeError("wrong sensitivity for " + name)
+            elif fields[7] != ("ValueError" if observed[1] == "maximum" else "ZeroDivisionError"):
+                raise RuntimeError("wrong refusal for " + name)
+        output ← output + "\n" + name + "\t" + result
+    return output
+
+
+if __name__ == "__main__":
+    args ∈ list[str] ← sys.argv
+    if len(args) != 2:
+        raise ValueError("give --check or the path to a stationary-branch TSV")
+    checking ← args[1] == "--check"
+    filename ∈ str ← str(Path(nearest_curve.__file__).with_name("nearest_curve.tsv")) if checking else args[1]
+    rows ∈ list[str] ← Path(filename).read_text(encoding="utf-8").splitlines()
+    if checking and len(rows) != 13:
+        raise RuntimeError("incomplete pinned reference table")
+    print(report(rows, checking))

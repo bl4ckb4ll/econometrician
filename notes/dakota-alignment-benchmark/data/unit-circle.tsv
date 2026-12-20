@@ -1,0 +1,5 @@
+case_id	tangent_dot_observation_perturbation	normal_offset	signed_curvature	tolerance
+nearest	1	0.5	1	1e-12
+center	1	1	1	1e-12
+farthest	1	1.5	1	1e-12
+same_nearest_reversed_normal	1	-0.5	-1	1e-12

@@ -9,9 +9,16 @@ Two second-order objects are genuinely present in the recovered record:
    - `gamma'' = -B sin(theta) + K cos(theta)`.
 2. For a unit-speed planar attainable curve with signed normal offset `r` and signed curvature `kappa`, the nearest-point calculation gives
    - `E'' = 1-r kappa`;
-   - `delta s = (T dot delta z)/(1-r kappa)` away from the singular denominator.
+   - `delta s = (T dot delta z)/(1-r kappa)` at a regular local minimum, where the denominator is positive.
 
-The latter was independently rechecked as mathematics. No truck-specific `r` or `kappa` was recovered.
+At the point (1, 0) on the unit circle take the inward normal and a target at
+(−0.5, 0). The tangent is perpendicular to the residual, but this is the
+farthest point. The nearest point is (−1, 0). Here r = 1.5 and κ = 1 give
+E″ = −0.5. Inverting it would follow a maximum. The benchmark rejects this
+branch and leaves the entire closed tolerance band around zero unresolved.
+A positive E″ still allows a tie with another local minimum elsewhere.
+
+[The benchmark](../projection.pi) checks this calculation against Fulton. No truck-specific `r` or `kappa` was recovered.
 
 ## What residuals cannot yet establish
 
