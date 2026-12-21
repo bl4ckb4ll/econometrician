@@ -74,12 +74,12 @@ The prior conversation audit states that it could not recover complete original 
 ./run_checks.sh
 ```
 
-Current receipt:
-
-- 22 new benchmark tests pass;
-- the recovered legacy caster script regenerates its saved JSON byte-for-byte.
-
-The second result demonstrates old-code reproducibility only. It does not resolve the passenger row-direction/value conflicts.
+The original package receipt recorded 22 tests. See the
+[regression guide](reports/regression_tests.md) for the additional
+coordinate, solver and quantile checks and the pinned test environment.
+The public legacy archive stores compact JSON. The suite checks the
+byte digests for both forms and compares their parsed contents. Replay
+cannot resolve the passenger row-direction or value conflicts.
 
 ## Safe use boundary
 

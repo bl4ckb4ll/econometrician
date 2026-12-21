@@ -3,7 +3,11 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -11,6 +15,27 @@ ROOT = Path(__file__).resolve().parents[1]
 def read_csv(name: str):
     with (ROOT / name).open(newline="") as f:
         return list(csv.DictReader(f))
+
+
+def test_legacy_caster_reproduction():
+    private = ROOT / "sources"
+    archive = ROOT.parent / "dakota-caster-recheck"
+    script = "dakota_caster_recheck.py"
+    if (private / script).is_file():
+        archive = private
+    if not (archive / script).is_file():
+        pytest.skip("legacy caster archive not present in this package")
+    stored = (archive / "dakota_caster_recheck_results.json").read_bytes()
+    rerun = subprocess.check_output([sys.executable, str(archive / script)])
+    if archive == private:
+        assert rerun == stored
+        return
+    # The public archive deliberately compacted the pretty-printed original.
+    receipt = json.loads((archive / "verification.json").read_bytes())
+    assert hashlib.sha256((archive / script).read_bytes()).hexdigest() == receipt["script_sha256"]
+    assert hashlib.sha256(stored).hexdigest() == receipt["stored_compact_json_sha256"]
+    assert hashlib.sha256(rerun).hexdigest() == receipt["original_pretty_json_sha256"]
+    assert json.loads(rerun) == json.loads(stored)
 
 
 def test_source_manifest_hashes_and_ids_are_unique():
