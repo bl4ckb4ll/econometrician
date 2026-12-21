@@ -63,6 +63,9 @@ exit=0
 warning=existing environment anyio pytest plugin uses deprecated CallSpec2 alias (PytestRemovedIn10Warning)
 
 EVIDENCE LIMIT
+Scope/status correction: the original audit's stopping decision below is
+superseded by audit.md. The user did not author that condition. The test output
+and historical failure evidence remain unchanged.
 These 17 root and 22 benchmark tests exercise existing statistics/geometry/
 uncertainty components. They do not implement or accept the welded-frame
 fixtures, Idriç intake, persistent source graph, conditioning, or file replay.

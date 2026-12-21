@@ -4,14 +4,17 @@ Job: `SUN-WELD-FRAME-ORDINAL-GEOMETRY-01`
 
 Inspection date: 2026-11-13
 
-Decision: **BLOCKED before runtime implementation**
+Status: **Audit completed; runtime implementation remains to be done.**
 
 The requested result is inference over compatible physical states from ordinary
-square, tape, visual and clamp observations. It must retain source dependence,
+square, tape and visual observations. It must retain source dependence,
 state transitions and genuine ambiguity without inventing physical scales.
-The job explicitly requires stopping when a required existing subsystem is
-unavailable. This audit applies that stopping condition; it does not complete
-the demonstrator or substitute a separate numerical uncertainty engine.
+The earlier assistant-authored assignment introduced a stopping condition and
+the first audit incorrectly attributed that condition to the user. The user
+rejected that attribution on 2026-11-13. Missing capabilities below are work
+items, not a user instruction to halt all mathematical implementation. The
+first scope concerns member geometry, weld events and ordinary observations.
+This audit does not complete the demonstrator.
 
 ## Inspected revisions and scope
 
@@ -43,11 +46,11 @@ and migration debt; they do not supply the requested checked Idriç authority.
 | Candidate Jacobian, `measurement_model.py` | Named 14-output/26-input nonlinear forward map with hybrid analytic and finite-difference derivatives | Reuse derivative-checking conventions and rank-deficiency cases as independent regression evidence. The map describes a Dakota sweep, not a steel frame or an SE(3) member graph. |
 | Inverse diagnostics, `inverse.py` | SVD rank/nullspace, explicitly non-unique pseudoinverse, numerical linear interval LP with solver statuses | Reuse identification distinctions. This API accepts supplied interval centers/radii; it cannot turn an ordinal observation into a justified radius, exact strict inequality or nonlinear feasible set. |
 | Finite nonlinear propagation | Main contains sweep geometry and second derivatives. Retired `uncertainty.py` adds `nonlinear_box_receipt`. | Preserve separate linear and finite evaluation. The retired corner envelope is a full bound only with a separately justified corner-extrema claim; a Boolean field is not that proof. |
-| Sequential states and interventions | Existing evidence/intervention ledgers, `reports/state_observation_spec.md` and `reports/sequential_inference_and_system_identification.md`; retired observation-compatibility guard | Reuse state identity and nonexchangeability requirements. The sequential report describes what an implementation should do; it is not a weld/clamp state-transition runtime. |
+| Sequential states and interventions | Existing evidence/intervention ledgers, `reports/state_observation_spec.md` and `reports/sequential_inference_and_system_identification.md`; retired observation-compatibility guard | Reuse state identity and nonexchangeability requirements. The sequential report describes what an implementation should do; it is not a weld state-transition runtime. |
 | Stress versus physical uncertainty, [#8](https://github.com/bl4ckb4ll/econometrician/issues/8) | Existing reports distinguish stress calculations from physical claims; issue records remaining interface/reporting safeguards | Preserve the distinction through intake and output. No default physical bound may be recovered from a diagnostic sweep. |
 | Unsupported scales, [#62](https://github.com/bl4ckb4ll/econometrician/issues/62) | `notes/dyadic-numeric-representation.md` documents exact source ratios versus approximation | Preserve exact source quantities and separately label exploratory ratios. A simple rational is not automatically a physical tolerance. |
 | Compact numeric diagnostic | Main `diagnostics/low_precision_jacobian.c` and its ICK workflow | Existing numerical storage/roundoff experiment only. Do not use diagnostic unsupported-to-zero behavior as physical uncertainty semantics. Not rebuilt during this audit. |
-| General geometry owner | Shared guidance points to the [Idriç geometry inventory](https://github.com/dilapidated-shed/Idric/issues/108) | The connected issue lookup returned no issue content. Geometry ownership beyond the inspected Econometrician components remains unverified; no new rotation representation was introduced. |
+| General geometry owner | [Idriç geometry inventory #108](https://github.com/isomorphisms/Idric/issues/108), recovered at its current owner during follow-up | Reuse its distinctions among vectors, orientations, quaternion carriers and quotient equality. The former-owner lookup in the initial audit returned no content. No new rotation representation was introduced. |
 
 All benchmark module names above are under
 `notes/dakota-alignment-benchmark/src/dakota_benchmark/`. Useful retired work
@@ -124,10 +127,9 @@ endpoint correction or active-measurement ranking was calculated here.
    identity, and each placement/contact episode its own identity. Record which
    face and which points touch. Record bead/radius interference, dirt, local
    flatness concerns and uncertainty about orientation as alternatives.
-3. Record a complete state identity before each inspection: fit-up, clamp setting,
-   tack/weld event, cooling state and whether clamps are still restraining it.
-   Do not compare a hot/clamped state with a cooled/released state as though
-   they were one geometry.
+3. Record the physical state before each inspection: fit-up, the named
+   tack/weld event and cooling state. Distinguish successive geometries without
+   assuming that any temporary holding arrangement fixes a precise pose.
 4. Without moving the square, record only the observed relation: visible/not
    visible, top greater/bottom greater, indistinguishable, or ambiguous. Never
    transcribe a visual relation as a fabricated gap or angle measurement.
@@ -135,42 +137,61 @@ endpoint correction or active-measurement ranking was calculated here.
    instrument/epoch link where supported. Inspect another accessible joint and
    compare diagonals if practicable. Record observed differences rather than
    assuming the new placements share an error cancellation.
-6. After cooling and clamp release, make new observations with new state IDs.
-   Preserve the clamped history. Clamp changes are interventions, not passive
-   measurements; every candidate measurement action must state which physical
-   state it will inspect or change.
+6. Repeat observations after the named weld has cooled, with new state IDs.
+   Preserve earlier observations and identify what changed between inspections.
 
 This is a proposed hand-tool protocol, not an executed or calibrated procedure.
 
-## Acceptance and stopping report
+## Acceptance status after scope correction
 
 | Fixture | Verdict | Unexecuted requirement |
 | --- | --- | --- |
-| A: lever arm | BLOCKED | No welded-member geometry or local/finite rotation comparison implemented |
-| B: ordinal square | BLOCKED | No executable ordinal conditioning path; text constraints are insufficient |
-| C: shared square error | BLOCKED | No checked frame/source model with justified signed loadings |
-| D: conflicting observations | BLOCKED | No ordinal feasibility/conflict-subset implementation |
-| E: welding sequence | BLOCKED | No parameterized weld transition runtime |
-| F: clamp release | BLOCKED | No restraint/release state runtime |
-| G: unidentifiability | BLOCKED | Dakota nullspace components are not a welded-frame acceptance fixture |
-| H: next measurement | BLOCKED | No feasible-set partition/ranking implementation |
-| I: provenance/replay | BLOCKED | Required #84 persistent source/observation conditioning path unavailable |
-| J: false precision | BLOCKED | No authoritative frame-result output to exercise with negative controls |
+| A: lever arm | PENDING | No welded-member geometry or local/finite rotation comparison implemented |
+| B: ordinal square | PENDING | No executable ordinal conditioning path; text constraints are insufficient |
+| C: shared square error | PENDING | No checked frame/source model with justified signed loadings |
+| D: conflicting observations | PENDING | No ordinal feasibility/conflict-subset implementation |
+| E: welding sequence | PENDING | No parameterized weld transition runtime |
+| G: unidentifiability | PENDING | Dakota nullspace components are not a welded-frame acceptance fixture |
+| H: next measurement | PENDING | No feasible-set partition/ranking implementation |
+| I: provenance/replay | PENDING | #84 persistent source/observation conditioning path remains to be implemented |
+| J: false precision | PENDING | No authoritative frame-result output to exercise with negative controls |
 
-All A–J are **NOT RUN**, not failed frame executions and not passing inherited
-tests. The first implementation remains incomplete. The local baseline tests
+The current fixtures above are **NOT RUN**, not failed frame executions and not
+passing inherited tests. The former fixture F is removed from the scope. The
+first implementation remains incomplete. The local baseline tests
 and their limits are recorded in [receipts/baseline-tests.txt](receipts/baseline-tests.txt).
 Only documentation and audit receipts were added. No new program, solver,
 persistence engine, runtime fallback, merge or release is supplied.
 
-## One bounded next action
+## Current Idriç needs: compiler, backend and application
 
-Resume the persistent checked observation-to-result dependency under #84/#39.
-Its first route acceptance should ingest distinct valid and invalid external
-records through a pinned checked-source executable, then preserve one shared
-source across file save/reload and demonstrate that a new constraint changes
-the dependent feasible result identically under replay. Extract the existing
-retired kernels and regression controls rather than making a second authority.
-That acceptance must exist before resuming the weld-frame runtime job. Compiler
-route qualification and the missing application implementation remain separate
-obligations; passing an input probe alone does not complete #84.
+Follow-up inspected compiler default `Idriç` at
+`2bce7677f513d711875e978bd6f5ad28b9e54d58` and x86 backend `main` at
+`00716e7f07176438960cca6b2b1ec692249ebb17`. This was source inspection, not a
+fresh compiler build or target execution.
+
+The compiler already contains choices/data types, checked equality and an
+[exact-rational units/interval example](https://github.com/isomorphisms/Idric/blob/2bce7677f513d711875e978bd6f5ad28b9e54d58/_/examples/units-time-intervals/UnitsTimeIntervals.idric).
+That example exposes a rational constructor without checking arbitrary input
+denominators. Reuse the mathematics while making runtime input validation real.
+The language already declares external text input in its inherited Prelude;
+the absence is its execution on the chosen direct backend.
+
+| Owner | Concrete implementation work |
+| --- | --- |
+| Compiler/backend handoff | Preserve unique identities for definitions and every reference. The historical equality-name collision needs a current-pin reproducer before claiming a repair. Current `Compiler/IdricOneStep.idr` still renders names and definitions using `show`; the backend still rejects duplicate rendered names. |
+| Direct x86 backend | Support runtime input and its validation instead of requiring every scalar execution to be closed and proven from constants. Add bounded text/byte buffers, structured values, traversal, multi-byte reports and ordinary-file read/write/rename. Preserve overflow and error handling. Its [current documented surface](https://github.com/fuego-ironworks/idric-x86-aggressive-backend/blob/00716e7f07176438960cca6b2b1ec692249ebb17/docs/checked-x86-baseline.md) explicitly excludes input, strings, arrays, general heap values, recursion and arbitrary-precision runtime integers. |
+| Exact/approximate arithmetic boundary | First ordinal constraints can use symbols and exact rational coefficients. Ensure checked arithmetic or explicit failure when the representation cannot hold an exact result. A Float32 source type is not a prerequisite for sign-only inference. Later finite rotations need their chosen numerical carrier and approximation bounds connected through the actual backend, rather than inferred from isolated target primitives. |
+| Econometrician application | Implement source/state identities, executable order/sign constraints, feasible-set intersection, conflict explanations, and persistent replay. These are application/library work; missing application code does not mean the language lacks dependent types. |
+
+## Next implementation experiment
+
+Start the checked ordinal kernel with the square's observed ordering and a shared
+source identity. Show which alternatives it excludes and which remain feasible,
+then add another observation and preserve the first source identity. Develop
+this mathematical core without waiting for every #84 persistence requirement.
+In the direct execution path, the first native integration acceptance is two
+different external observation records producing their respective checked
+outcomes, including a malformed-input rejection. File replay is a subsequent
+required end-to-end integration test, not a reason to invent a precise physical
+measurement or stop work on the core.
