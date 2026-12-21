@@ -2,6 +2,67 @@
 
 The benchmark keeps uncertainty kinds distinct. `src/dakota_benchmark/uncertainty.py` implements the first-order containers; it does not coerce them into one scalar error bar.
 
+## Coordinate identity and order
+
+`Axis(labels, units)` pairs each unique coordinate ID with a unit. Use the
+same ID across serializations. Include the sweep, side, position and quantity
+when they distinguish readings, for example `s1/driver/0/camber` and
+`s2/driver/0/camber`. Repeated readings at the same setting need separate
+IDs. The caller establishes these identities from the record. A disputed
+assignment to a steering position remains unresolved.
+
+The former bare label tuples are insufficient. Supply an axis on each part
+and declare both axes at the call to `propagate_linear`. For the candidate
+Jacobian, `Axis(model.state_names, model.state_units)` gives the column order
+from `measurement_model.ModelSpec`. The model observation names and units give
+the row order within a single sweep. Qualify the names by sweep if combining
+records. Use `dimensionless` for a dimensionless quantity. Unit names must
+match exactly. Convert the numbers and their units together before calling.
+
+Numerical arrays must contain finite real values representable in binary64.
+For example, an integer `2**53 + 1` would round to `2**53` and can destroy
+a contradiction. The conversion rejects such inputs. It cannot recover a
+distinction already erased in an array supplied by the caller.
+
+For example, these two synthetic independent sources use opposite orders.
+
+```python
+import numpy as np
+from dakota_benchmark.uncertainty import (
+    Axis, CovarianceUncertainty, combine_independent_covariances, propagate_linear,
+)
+
+wheel_ids = ("s1/driver/0/camber", "s1/passenger/0/camber")
+wheels = Axis(wheel_ids, ("deg", "deg"))
+reverse = Axis(wheel_ids[::-1], ("deg", "deg"))
+driver = Axis((wheel_ids[0],), ("deg",))
+parts = [CovarianceUncertainty(np.diag([1, 9]), wheels, "A"),
+         CovarianceUncertainty(np.diag([4, 16]), reverse, "B")]
+total = combine_independent_covariances(parts, axis=wheels)  # diag(17, 13)
+out = propagate_linear([[1, 0]], input_axis=wheels, output_axis=driver,
+                       covariance_parts=parts)
+assert out.covariance_parts[1].axis == driver
+assert out.covariance_parts[1].covariance.item() == 16
+```
+
+The sum is an array in the requested order. Each projected part carries its
+own output axis and original provenance into the next operation. Matrix entry
+`J[i,j]` uses output unit `i` per input unit `j`. Covariance entry `[i,j]`
+uses the product of coordinate units. A covariance shares one axis across
+both dimensions. An interval shares one axis across center and radius. If
+these arrive separately, first align them using
+`source_axis.indices_for(target_axis)`.
+
+For shared and symbolic parts, `.axis` names the state rows. The loading
+columns and both latent covariance dimensions share `.latent_axis`. The
+symbolic columns use `.epsilon_axis`. These column identities survive each
+projection. A change of state order leaves their order alone. Feasible-region
+and model notes pass through as annotations without a geometric transform.
+
+Products use binary64 with compensated summation over each coordinate or
+source list. This keeps small terms in sums such as `1e16 + 1 - 1e16`
+when the order changes. Multiplication still rounds.
+
 ## Numerical stochastic uncertainty
 
 Use a covariance only when a numerical stochastic interpretation is justified. The old script's `sigma_gamma=0.25°` and `sigma_alpha=15°` are **illustrative assumptions explicitly labeled as such in the source**, not empirical Dakota tolerances. They are retained as model-history evidence, not promoted into the benchmark's measured covariance.
@@ -11,6 +72,17 @@ For a justified numerical covariance `Sigma_x`, first-order propagation is
 `Sigma_y ≈ J Sigma_x J^T`.
 
 This operation is valid only for the numerical covariance component and only near a linearization point where the model and error interpretation are adequate.
+
+Both propagation and addition validate the supplied matrices, including
+latent covariance, before using them. Negative variances fail. A zero
+variance requires an exactly zero row and column. To check symmetry and
+positive semidefiniteness in mixed units, divide each positive-variance row
+and column by its own standard deviation. On this dimensionless matrix the
+allowed entrywise asymmetry and negative eigenvalue magnitude are each
+`16 × matrix dimension × binary64 machine epsilon`. The eigenvalue check
+uses the symmetric average. Singular covariances are allowed. A failed
+check raises an error without clipping the variance. These tolerances
+describe numerical roundoff only.
 
 ## Shared and correlated uncertainty
 
