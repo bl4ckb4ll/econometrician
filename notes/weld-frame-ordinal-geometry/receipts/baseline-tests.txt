@@ -1,0 +1,86 @@
+SUN-WELD-FRAME-ORDINAL-GEOMETRY-01 — baseline audit receipt
+inspection_date=2026-11-13
+path_note=AUDIT_ROOT and AUDIT_PYTHON stand for the original temporary directory and Python executable.
+source_commit=55f46634c72ff9669d46eb711b55839f7c0b8941
+branch=weld-frame-ordinal-audit-20261113
+scope=existing source only; no runtime code changed
+target=disposable Debian GNU/Linux 13.6 container; Linux 6.18.57 x86_64
+python=${AUDIT_PYTHON}
+python_version=3.12.14
+physical_execution=NOT_RUN
+frame_fixtures_A_to_J=NOT_RUN
+frame_job=BLOCKED
+compiler_or_backend_build=NOT_RUN
+compact_number_diagnostic_build=NOT_RUN
+legacy_byte_reproduction=NOT_RUN
+
+ROOT BASELINE
+working_directory=${AUDIT_ROOT}/econometrician
+command=${AUDIT_PYTHON} -m unittest -v
+exit=0
+test_exact_small_sample_numeric_oracle (test_bootstrap_conformance.BootstrapConformanceTests.test_exact_small_sample_numeric_oracle) ... ok
+test_negative_observations_are_valid_for_a_mean (test_bootstrap_conformance.BootstrapConformanceTests.test_negative_observations_are_valid_for_a_mean) ... ok
+test_refuses_dependent_sampling (test_bootstrap_conformance.BootstrapConformanceTests.test_refuses_dependent_sampling) ... ok
+test_refuses_large_exact_state_space (test_bootstrap_conformance.BootstrapConformanceTests.test_refuses_large_exact_state_space) ... ok
+test_refuses_non_observation_resampling_unit (test_bootstrap_conformance.BootstrapConformanceTests.test_refuses_non_observation_resampling_unit) ... ok
+test_refuses_unimplemented_interval (test_bootstrap_conformance.BootstrapConformanceTests.test_refuses_unimplemented_interval) ... ok
+test_refuses_unstated_iid_assumption (test_bootstrap_conformance.BootstrapConformanceTests.test_refuses_unstated_iid_assumption) ... ok
+test_independence_known_table (test_econometrician.ChiSquareTests.test_independence_known_table) ... ok
+test_mendel_regression_case (test_econometrician.ChiSquareTests.test_mendel_regression_case) ... ok
+test_rejects_bad_probability_vector (test_econometrician.ChiSquareTests.test_rejects_bad_probability_vector) ... ok
+test_rejects_empty_margin (test_econometrician.ChiSquareTests.test_rejects_empty_margin) ... ok
+test_same_proportions_are_independent (test_econometrician.ChiSquareTests.test_same_proportions_are_independent) ... ok
+test_warns_on_sparse_expected_counts (test_econometrician.ChiSquareTests.test_warns_on_sparse_expected_counts) ... ok
+test_basic_interval_accepts_close_numeric_answer (test_wasserman_bootstrap_oracles.WassermanOracleTests.test_basic_interval_accepts_close_numeric_answer) ... ok
+test_basic_interval_rejects_endpoint_formula_error (test_wasserman_bootstrap_oracles.WassermanOracleTests.test_basic_interval_rejects_endpoint_formula_error) ... ok
+test_boolean_claim_is_not_treated_as_number (test_wasserman_bootstrap_oracles.WassermanOracleTests.test_boolean_claim_is_not_treated_as_number) ... ok
+test_full_sweep_requires_every_case_once (test_wasserman_bootstrap_oracles.WassermanOracleTests.test_full_sweep_requires_every_case_once) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.005s
+
+OK
+
+BENCHMARK INITIAL ATTEMPT
+working_directory=${AUDIT_ROOT}/econometrician/notes/dakota-alignment-benchmark
+command=${AUDIT_PYTHON} -m pytest -q
+exit=1
+${AUDIT_PYTHON}: No module named pytest
+
+HARNESS REPAIR
+Installed pytest into an isolated scratch directory; no tracked dependency or
+source file changed. This is test-harness provisioning, not frame implementation.
+command=${AUDIT_PYTHON} -m pip install --target ${AUDIT_ROOT}/audit-test-deps pytest
+exit=0
+versions=pytest 9.2.0; pluggy 1.7.0; iniconfig 2.3.1; packaging 26.3; pygments 2.21.0
+
+BENCHMARK BASELINE AFTER HARNESS REPAIR
+working_directory=${AUDIT_ROOT}/econometrician/notes/dakota-alignment-benchmark
+command=env PYTHONPATH=${AUDIT_ROOT}/audit-test-deps:${AUDIT_ROOT}/econometrician/notes/dakota-alignment-benchmark/src PYTHONDONTWRITEBYTECODE=1 ${AUDIT_PYTHON} -m pytest -q -p no:cacheprovider
+exit=0
+......................                                                   [100%]
+22 passed, 1 warning in 0.77s
+warning=existing environment anyio pytest plugin uses deprecated CallSpec2 alias (PytestRemovedIn10Warning)
+
+EVIDENCE LIMIT
+These 17 root and 22 benchmark tests exercise existing statistics/geometry/
+uncertainty components. They do not implement or accept the welded-frame
+fixtures, Idriç intake, persistent source graph, conditioning, or file replay.
+The retired branch's component counts were not rerun or transferred to main.
+The current audit adds documentation only; no claim of exact-head hosted CI
+for the new documentation commit is made.
+
+HISTORICAL AUTHORITY EVIDENCE, FETCHED DURING THIS AUDIT
+repository=bl4ckb4ll/econometrician
+source_commit=8a1cbd13e1810773e72da61cb057c9bdb7de48db
+run=https://github.com/bl4ckb4ll/econometrician/actions/runs/37376743819
+job=https://github.com/bl4ckb4ll/econometrician/actions/runs/37376743819/job/111987620103
+status=completed
+conclusion=failure
+failed_step=Require actual authority with no fallback
+process_exit=2
+grease_provisioning=success
+compiler_build=success
+diagnostics=unsupported external text input; colliding serialized equality definitions; source Float32 unavailable
+rerun_here=no
+newer_compiler_capabilities=NOT_VERIFIED

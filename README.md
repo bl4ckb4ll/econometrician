@@ -123,6 +123,12 @@ these sources; it does not mirror the book chapter or blog article text.
 
 ## Research notes — not implemented methods
 
+[Welded-frame ordinal geometry: Phase 0 audit](notes/weld-frame-ordinal-geometry/audit.md)
+records the current ownership/reuse ledger, persistent Idriç authority blocker,
+proposed hand-tool observation protocol and unexecuted acceptance fixtures.
+The welded-frame demonstrator remains **BLOCKED**; existing numerical benchmark
+tests do not establish ordinal conditioning or persistent replay.
+
 [Identifying a suspension response map](notes/suspension-response-identification.md)
 uses the Dakota eccentric-cam example to separate experimental identification,
 inverse conditioning, nuisance effects, input error, correlated observations,
