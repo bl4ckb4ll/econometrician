@@ -98,6 +98,22 @@ where the inputs arrive.
 
 The public [archive receipt](../../dakota-caster-recheck/verification.json)
 distinguishes the compact stored JSON from the original pretty-printed
-output. The reproduction test checks the script and both byte digests,
-then compares the parsed results. This validates replay only. It cannot
-resolve a disputed observation.
+output. The reproduction test checks the script and the byte digests of
+both archived serializations. It also requires a recognized fresh replay
+digest and compares every field of all 22 fits.
+
+The same script and packages produced [different](https://github.com/bl4ckb4ll/econometrician/actions/runs/50953177617/job/157297329460)
+[replays](https://github.com/bl4ckb4ll/econometrician/actions/runs/50949998476)
+on two runners. On an x86-64 host supporting both instruction sets, with
+NumPy 2.3.5, SciPy 1.17.0 and one OpenBLAS thread, SkylakeX with native
+NumPy reproduced the original digest. Haswell with
+`NPY_DISABLE_CPU_FEATURES=AVX512F` reproduced the second digest
+(`57a7e66c…`). This experiment isolates CPU dispatch as sufficient to
+explain the difference. It does not establish either runner's CPU model.
+
+Inputs, inclusion masks and convergence flags matched exactly. The largest
+change in the caster-related coefficient was 2.30 × 10⁻⁸ degrees and the
+outer iteration count varied by up to three. The test bounds these and
+the other derived fields independently. A new digest fails the replay
+even if it meets every numerical bound. These bounds concern software
+reproduction only. They do not measure the truck's uncertainty.
