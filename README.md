@@ -78,6 +78,28 @@ quantiles `[1.5,3.5]`, and basic interval `[1.5,3.5]`.  Exact enumeration remove
 finite-`B` Monte Carlo error; it does **not** establish that bootstrap coverage is
 valid for an arbitrary estimator or sampling process.
 
+For `B` ordered resamples the inverse empirical CDF takes the first rank
+reaching each probability. The one-based ranks are `ceil(B * alpha / 2)` and
+`ceil(B * (1 - alpha / 2))`. Each tied resample counts. The basic interval
+reflects the upper quantile first, then the lower, about the sample mean.
+
+Both ranks use exact ratios. JSON observations and `alpha` use the supplied
+decimal values (up to 4,000 decimal places to bound integer expansion).
+The direct API uses the exact value of each integer, `float` or `Decimal`.
+It also accepts a `Fraction` for `alpha`. The default is `1/20`.
+`alpha_ratio` gives the numerator and denominator used to compute
+`quantile_ranks_one_based`. Displayed probabilities are floating-point
+approximations.
+
+Resample sums share an integer denominator. Sorting and reflecting the
+two selected sums happens before rounding. For example, with observations
+`[1, 2**53]` the lower endpoint is exactly 1. Rounding twice the sample
+mean before subtracting the upper quantile would give zero. Standard
+error uses the exact sum of squared deviations and a decimal square root
+with 40 significant digits. Reported estimates, quantiles and intervals
+are binary64. The reference refuses overflow, nonzero results that round
+to zero and distinct endpoints that would appear identical.
+
 [`test_bootstrap_conformance.py`](test_bootstrap_conformance.py) checks that
 numeric oracle plus negative-valued observations and refusal cases for unstated
 IID sampling, dependence, non-observation resampling units, unsupported interval

@@ -12,6 +12,8 @@ import itertools
 import json
 import math
 import sys
+from decimal import Context, Decimal, InvalidOperation, localcontext
+from fractions import Fraction
 from typing import Any
 
 
@@ -24,32 +26,126 @@ class BootstrapInputError(ValueError):
         super().__init__(message)
 
 
-def _finite_numbers(xs: Any, name: str) -> list[float]:
+def _finite_numbers(xs: Any, name: str) -> list[Fraction]:
     if not isinstance(xs, list) or len(xs) < 2:
         raise BootstrapInputError(
             "invalid_observed", f"{name} must be an array with at least two numbers"
         )
-    out: list[float] = []
+    out = []
     for x in xs:
-        if isinstance(x, bool) or not isinstance(x, (int, float)):
+        if isinstance(x, bool) or not isinstance(x, (int, float, Decimal)):
             raise BootstrapInputError(
                 "invalid_observed", f"{name} must contain only numbers"
             )
-        value = float(x)
+        try:
+            value = float(x)
+        except (OverflowError, ValueError) as exc:
+            raise BootstrapInputError(
+                "invalid_observed", f"{name} must be representable as finite numbers"
+            ) from exc
         if not math.isfinite(value):
             raise BootstrapInputError(
                 "invalid_observed", f"{name} must contain only finite numbers"
             )
-        out.append(value)
+        if isinstance(x, Decimal) and x.as_tuple().exponent < -4_000:
+            raise BootstrapInputError("invalid_observed", f"{name} exceeds 4000 decimal places")
+        if x and not value:
+            raise BootstrapInputError("invalid_observed", f"{name} underflows floating-point range")
+        out.append(Fraction(x) if x else Fraction(0))
     return out
 
 
-def _inverse_ecdf_quantile(sorted_values: list[float], probability: float) -> float:
-    """inf{x: F_hat(x) >= probability}; no interpolation."""
-    if not 0 <= probability <= 1:
-        raise ValueError("probability must be between zero and one")
-    index = max(0, math.ceil(probability * len(sorted_values)) - 1)
-    return sorted_values[min(index, len(sorted_values) - 1)]
+def _exact_alpha(value: Any) -> Fraction:
+    """Preserve the supplied number, including the exact bits of a float."""
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float, Decimal, Fraction))
+        or (isinstance(value, Decimal) and not value.is_finite())
+        or not 0 < value < 1
+    ):
+        raise BootstrapInputError(
+            "invalid_alpha", "alpha must be a number between zero and one"
+        )
+    # Bound expansion of short JSON tokens such as 1e-999999999 into integers.
+    if isinstance(value, Decimal) and value.as_tuple().exponent < -4_000:
+        raise BootstrapInputError("invalid_alpha", "alpha exceeds 4000 decimal places")
+    return Fraction(value)
+
+
+def _inverse_ecdf_ranks(alpha: Fraction, resample_count: int) -> tuple[int, int]:
+    """One-based first ranks reaching each tail probability, including ties."""
+    lower_tail = alpha / 2
+    return (
+        math.ceil(resample_count * lower_tail),
+        math.ceil(resample_count * (1 - lower_tail)),
+    )
+
+
+def _resample_count(sample_size: int) -> int:
+    # Beyond this point even 2**sample_size exceeds the limit. Avoid
+    # constructing and formatting a huge integer just to reject the request.
+    if sample_size > MAX_EXACT_RESAMPLES.bit_length():
+        required = f"{sample_size}^{sample_size}"
+    else:
+        count = sample_size ** sample_size
+        if count <= MAX_EXACT_RESAMPLES:
+            return count
+        required = str(count)
+    raise BootstrapInputError(
+        "exact_state_space_limit",
+        f"exact bootstrap would require {required} resamples; "
+        f"limit is {MAX_EXACT_RESAMPLES}; this reference refuses rather than "
+        "silently switching to Monte Carlo",
+    )
+
+
+def _as_float(value: Fraction | Decimal) -> float:
+    try:
+        rounded = float(value)
+    except OverflowError as exc:
+        raise BootstrapInputError(
+            "numerical_overflow", "bootstrap result exceeded floating-point range"
+        ) from exc
+    if not math.isfinite(rounded):
+        raise BootstrapInputError(
+            "numerical_overflow", "bootstrap result exceeded floating-point range"
+        )
+    if value and rounded == 0:
+        raise BootstrapInputError("numerical_resolution", "nonzero bootstrap result rounds to zero")
+    return rounded
+
+
+def _report_pair(lower: int, upper: int, denominator: int) -> list[float]:
+    endpoints = [_as_float(Fraction(value, denominator)) for value in (lower, upper)]
+    if lower < upper and endpoints[0] == endpoints[1]:
+        raise BootstrapInputError(
+            "numerical_resolution", "distinct bootstrap endpoints round to the same number"
+        )
+    return endpoints
+
+
+def _enumerate_means(observed, lower_rank, upper_rank):
+    # Every resample has the same denominator. Rank the integer totals and
+    # reflect them before rounding, so 2 * mean - upper cannot lose a small term.
+    size = len(observed)
+    scale = math.lcm(*(value.denominator for value in observed))
+    numerators = [value.numerator * (scale // value.denominator) for value in observed]
+    denominator = size * scale
+    total = sum(numerators)
+    ordered = sorted(map(sum, itertools.product(numerators, repeat=size)))
+    lower, upper = ordered[lower_rank - 1], ordered[upper_rank - 1]
+    # For the exhaustive IID distribution, its mean equals the observed mean.
+    # Taking the square root before conversion avoids underflow of the variance.
+    squared_deviations = sum((value - total) ** 2 for value in ordered)
+    with localcontext(Context(prec=40)):
+        standard_error = (Decimal(squared_deviations) / len(ordered)).sqrt() / denominator
+    return {
+        "estimate": _as_float(Fraction(total, denominator)),
+        "bootstrap_distribution_mean": _as_float(Fraction(sum(ordered), denominator * len(ordered))),
+        "standard_error": _as_float(standard_error),
+        "bootstrap_quantiles": _report_pair(lower, upper, denominator),
+        "interval": _report_pair(2 * total - upper, 2 * total - lower, denominator),
+    }
 
 
 def bootstrap_mean(record: Any) -> dict[str, Any]:
@@ -96,52 +192,21 @@ def bootstrap_mean(record: Any) -> dict[str, Any]:
             "unsupported_weights", "weighted observations are outside this conformance slice"
         )
 
-    alpha_raw = record.get("alpha", 0.05)
-    if isinstance(alpha_raw, bool) or not isinstance(alpha_raw, (int, float)):
-        raise BootstrapInputError(
-            "invalid_alpha", "alpha must be a number between zero and one"
-        )
-    alpha = float(alpha_raw)
-    if not math.isfinite(alpha) or not 0 < alpha < 1:
-        raise BootstrapInputError("invalid_alpha", "alpha must be between zero and one")
+    alpha = _exact_alpha(record.get("alpha", Fraction(1, 20)))
 
     n = len(observed)
-    resample_count = n ** n
-    if resample_count > MAX_EXACT_RESAMPLES:
-        raise BootstrapInputError(
-            "exact_state_space_limit",
-            f"exact bootstrap would require {resample_count} resamples; "
-            f"limit is {MAX_EXACT_RESAMPLES}; this reference refuses rather than "
-            "silently switching to Monte Carlo",
-        )
-
-    estimate = sum(observed) / n
-    replicates = [sum(sample) / n for sample in itertools.product(observed, repeat=n)]
-    bootstrap_distribution_mean = sum(replicates) / resample_count
-    standard_error = math.sqrt(
-        sum((value - bootstrap_distribution_mean) ** 2 for value in replicates)
-        / resample_count
-    )
-
-    ordered = sorted(replicates)
-    lower_quantile = _inverse_ecdf_quantile(ordered, alpha / 2)
-    upper_quantile = _inverse_ecdf_quantile(ordered, 1 - alpha / 2)
-    interval = [
-        2 * estimate - upper_quantile,
-        2 * estimate - lower_quantile,
-    ]
+    resample_count = _resample_count(n)
+    lower_rank, upper_rank = _inverse_ecdf_ranks(alpha, resample_count)
 
     return {
         "test": "bootstrap_mean",
         "target": "population_mean",
-        "estimate": estimate,
-        "bootstrap_distribution_mean": bootstrap_distribution_mean,
-        "standard_error": standard_error,
-        "alpha": alpha,
-        "confidence_level": 1 - alpha,
+        **_enumerate_means(observed, lower_rank, upper_rank),
+        "alpha": float(alpha),
+        "alpha_ratio": [alpha.numerator, alpha.denominator],
+        "confidence_level": float(1 - alpha),
         "interval_method": "basic_bootstrap",
-        "bootstrap_quantiles": [lower_quantile, upper_quantile],
-        "interval": interval,
+        "quantile_ranks_one_based": [lower_rank, upper_rank],
         "quantile_rule": "inverse_empirical_cdf_no_interpolation",
         "resampling": {
             "source": "empirical_distribution",
@@ -166,7 +231,7 @@ def main() -> int:
         if not line.strip():
             continue
         try:
-            result = bootstrap_mean(json.loads(line))
+            result = bootstrap_mean(json.loads(line, parse_float=Decimal))
             print(json.dumps({"ok": True, "result": result}, separators=(",", ":")))
         except BootstrapInputError as exc:
             failed = True
@@ -181,7 +246,7 @@ def main() -> int:
                     separators=(",", ":"),
                 )
             )
-        except (json.JSONDecodeError, TypeError, ValueError) as exc:
+        except (json.JSONDecodeError, InvalidOperation, TypeError, ValueError) as exc:
             failed = True
             print(
                 json.dumps(

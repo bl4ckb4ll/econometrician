@@ -1,0 +1,38 @@
+name: Econometrician and Dakota numerical contracts
+on:
+  push:
+    paths: &inputs
+      - '*.py'
+      - '*.jsonl'
+      - 'notes/dakota-alignment-benchmark/**'
+      - 'notes/dakota-caster-recheck/**'
+      - '.github/workflows/numerical-contracts.yml'
+  pull_request:
+    paths: *inputs
+
+permissions:
+  contents: read
+
+jobs:
+  numerical-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify tested revision
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - name: Check the standard-library reference including discrete ranks
+        run: python3 -m unittest -v
+      - name: Prepare the legacy Dakota compatibility suite
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dakota"
+          "$RUNNER_TEMP/dakota/bin/python" -m pip install --only-binary=:all: numpy==2.3.5 scipy==1.17.0 pytest==9.2.0
+      - name: Check axes, full solver witnesses and benchmark invariants
+        run: '"$RUNNER_TEMP/dakota/bin/python" -m pytest -q notes/dakota-alignment-benchmark'
