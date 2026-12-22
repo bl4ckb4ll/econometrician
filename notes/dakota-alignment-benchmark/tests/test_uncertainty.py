@@ -181,6 +181,25 @@ def test_no_positional_fallback_or_implicit_units():
             propagate_linear(bad, input_axis=WHEELS, output_axis=DIFFERENCE)
 
 
+def test_nested_masks_cannot_turn_missing_values_into_observations():
+    row = np.ma.array([1, 999], mask=[False, True])
+    box = IntervalUncertainty([1, 1], [0, 0], WHEELS, "two readings")
+    with pytest.raises(ValueError, match="Jacobian.*masked"):
+        propagate_linear([row], input_axis=WHEELS, output_axis=DIFFERENCE,
+                         interval_parts=[box])
+
+    # A hidden zero would silently assert that the readings are uncorrelated.
+    masked = (np.ma.array([1, 0], mask=[False, True]), [0, 1])
+    source = CovarianceUncertainty(masked, WHEELS, "instrument")
+    with pytest.raises(ValueError, match="instrument.*masked"):
+        combine_independent_covariances([source], axis=WHEELS)
+    with pytest.raises(ValueError, match="instrument.*masked"):
+        propagate_linear([[1, -1]], input_axis=WHEELS, output_axis=DIFFERENCE,
+                         covariance_parts=[source])
+    control = CovarianceUncertainty(([1, 0], [0, 1]), WHEELS, "instrument")
+    np.testing.assert_array_equal(combine_independent_covariances([control], axis=WHEELS), np.eye(2))
+
+
 def test_input_conversion_cannot_silently_erase_an_exact_difference():
     for lossy in (
         [[1.0, 2**53 + 1]], [[1, Fraction(1, 3)]],

@@ -23,6 +23,8 @@ Numerical arrays must contain finite real values representable in binary64.
 For example, an integer `2**53 + 1` would round to `2**53` and can destroy
 a contradiction. The conversion rejects such inputs. It cannot recover a
 distinction already erased in an array supplied by the caller.
+Masked arrays are rejected, including individual masked rows inside a list.
+This prevents a missing observation's stored placeholder from entering a sum.
 
 For example, these two synthetic independent sources use opposite orders.
 

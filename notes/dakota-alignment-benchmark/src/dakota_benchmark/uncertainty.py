@@ -1,5 +1,6 @@
 """First-order uncertainty components on explicitly named, unit-bearing axes."""
 from __future__ import annotations
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 import math
 from numbers import Integral, Real
@@ -55,10 +56,28 @@ def _same_value(original, converted):
     return original == float(converted)
 
 
+def reject_masked_values(values, name: str) -> None:
+    """NumPy can expose the hidden data in masked rows during array assembly."""
+    pending = [values]
+    visited = set()
+    while pending:
+        item = pending.pop()
+        if np.ma.isMaskedArray(item):
+            raise ValueError(f"{name} cannot contain a masked array")
+        if id(item) in visited:
+            continue
+        if isinstance(item, np.ndarray) and item.dtype.kind == "O":
+            pending.extend(item.flat)
+        elif isinstance(item, Sequence) and not isinstance(item, (str, bytes, bytearray)):
+            pending.extend(item)
+        else:
+            continue
+        visited.add(id(item))
+
+
 def finite_array(values, name: str, shape: tuple[int, ...] | None = None) -> np.ndarray:
     """Reject malformed numeric input before a NumPy cast can discard information."""
-    if np.ma.isMaskedArray(values):
-        raise ValueError(f"{name} cannot be a masked array")
+    reject_masked_values(values, name)
     # Preserve mixed lists such as [True, 2] until individual types are checked.
     raw = values if isinstance(values, np.ndarray) else np.asarray(values, dtype=object)
     if shape is not None and raw.shape != shape:
