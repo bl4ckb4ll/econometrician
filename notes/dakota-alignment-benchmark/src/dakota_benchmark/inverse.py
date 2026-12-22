@@ -6,7 +6,7 @@ import math
 import numpy as np
 from scipy.optimize import linprog
 
-from .uncertainty import Axis, IntervalUncertainty, finite_array
+from .uncertainty import Axis, IntervalUncertainty, finite_array, reject_masked_values
 
 
 @dataclass(frozen=True)
@@ -76,8 +76,9 @@ def _observation_intervals(matrix, center, radius, state_axis, observation_axis)
 def _state_limits(state_bounds, dimension):
     if state_bounds is None:
         return []
+    reject_masked_values(state_bounds, "state bounds")
     limits = np.asarray(state_bounds, dtype=object)
-    if limits.shape != (dimension, 2) or np.ma.isMaskedArray(state_bounds):
+    if limits.shape != (dimension, 2):
         raise ValueError("expected one (lower, upper) pair per state coordinate")
     inequalities = []
     for index, (lower, upper) in enumerate(limits):
@@ -158,13 +159,24 @@ def _verified_point(candidate, normals, limits, binding=None):
     tolerance = Fraction(1, 2**45) * (abs(limits) + abs(normals) @ abs(point))
     if np.any(slack < -tolerance):
         raise _Uncertain("candidate violates an observation or state bound")
-    active = abs(slack) <= tolerance
-    if binding is not None and not np.all(active[binding]):
-        raise _Uncertain("nonbinding constraint has a nonzero multiplier")
-    if np.any(slack < 0) or (binding is not None and np.any(slack[binding])):
-        point = _on_equalities(normals[active], limits[active], point)
-        if np.any(normals @ point > limits):
+    # A tolerance can span an entire narrow slab. Proximity to a boundary
+    # does not imply equality. Start with the dual support and correct only
+    # violations that remain, checking all original rows after each correction.
+    near = abs(slack) <= tolerance
+    if binding is not None:
+        if not np.all(near[binding]):
+            raise _Uncertain("nonbinding constraint has a nonzero multiplier")
+        if np.any(slack[binding]):
+            point = _on_equalities(normals[binding], limits[binding], point)
+            slack = limits - normals @ point
+    required = np.zeros(len(limits), dtype=bool) if binding is None else binding.copy()
+    while np.any(slack < 0):
+        violated = slack < 0
+        if np.any(violated & (~near | required)):
             raise _Uncertain("no verified feasible witness")
+        required |= violated
+        point = _on_equalities(normals[required], limits[required], point)
+        slack = limits - normals @ point
     return point
 
 
@@ -184,7 +196,7 @@ def _verified_endpoint(solution, cost, original, normalized):
     if not (math.isclose(objective, reported, rel_tol=1e-12) and
             math.isclose(objective, cost @ solution.x, rel_tol=1e-12)):
         raise _Uncertain("endpoint and objective disagree")
-    return np.asarray(solution.x, dtype=float).tolist()
+    return point
 
 
 def _verify_empty(normals, limits):
@@ -211,6 +223,14 @@ def _verify_direction(cost, normals):
     if not ray.success:
         raise _Uncertain("missing unbounded direction")
     _verified_point(ray.x, rows, targets)
+
+
+def _empty_endpoints(dimension):
+    return {
+        side + suffix: [None] * dimension
+        for side in ("lower", "upper")
+        for suffix in ("", "_witness", "_candidate", "_ratio")
+    }
 
 
 def _check_extrema(result, original, normalized):
@@ -242,12 +262,23 @@ def _check_extrema(result, original, normalized):
             continue
         if not solution.success:
             raise _Uncertain("solver did not confirm its endpoint")
-        witness = _verified_endpoint(solution, cost, original, normals)
-        result[side + "_witness"][coordinate] = witness
-        result[side][coordinate] = witness[coordinate]
-    for low, high in zip(result["lower"], result["upper"]):
-        if low is not None and high is not None and low > high:
+        point = _verified_endpoint(solution, cost, original, normals)
+        endpoint = point[coordinate]
+        witness = point.astype(float)
+        if np.any((witness == 0) & (point != 0)):
+            raise _Uncertain("witness underflows binary64")
+        result[side + "_candidate"][coordinate] = np.asarray(solution.x, dtype=float).tolist()
+        result[side + "_witness"][coordinate] = witness.tolist()
+        result[side + "_ratio"][coordinate] = endpoint.as_integer_ratio()
+        result[side][coordinate] = float(endpoint)
+    for low, high in zip(result["lower_ratio"], result["upper_ratio"]):
+        if low is None or high is None:
+            continue
+        lower, upper = Fraction(*low), Fraction(*high)
+        if lower > upper:
             raise _Uncertain("reversed endpoints")
+        if lower < upper and float(lower) == float(upper):
+            raise _Uncertain("distinct endpoints collapse in binary64")
     return "unbounded" if 3 in statuses else "bounded"
 
 
@@ -275,8 +306,7 @@ def inverse_interval_bounds(
     scales = np.max(abs(matrix), axis=1)
     result = dict(state_axis=state_axis, observation_axis=observation_axis,
                   row_scales=scales.tolist(), solver_status=[],
-                  lower=[None] * dimension, upper=[None] * dimension,
-                  lower_witness=[None] * dimension, upper_witness=[None] * dimension)
+                  **_empty_endpoints(dimension))
     impossible = np.flatnonzero((scales == 0) & (abs(center) > radius))
     if impossible.size:
         return dict(result, status="infeasible", contradictory_zero_row=int(impossible[0]))
@@ -289,6 +319,5 @@ def inverse_interval_bounds(
         # One bad witness casts doubt on the common feasible set. Do not
         # publish even a partial interval in any coordinate.
         result.update(status="numerical_uncertainty", reason=str(error),
-                      lower=[None] * dimension, upper=[None] * dimension,
-                      lower_witness=[None] * dimension, upper_witness=[None] * dimension)
+                      **_empty_endpoints(dimension))
     return result

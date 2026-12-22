@@ -48,9 +48,12 @@ negative radius, an infinite endpoint or a reversed pair raises `ValueError`.
 
 `solver_status[j]` records the raw lower and upper HiGHS codes for coordinate
 `j`. An impossible zero row returns its original index before any solves.
-For finite endpoints, `lower_witness[j]` and `upper_witness[j]` are the
-optimizer's complete floating-point vectors. Inspect `status` before
-interpreting any `None`.
+For a finite lower endpoint, `lower_candidate[j]` retains the optimizer's
+complete floating-point vector. `lower_witness[j]` is the verified point
+rounded once to binary64. `lower_ratio[j]` gives the exact numerator and
+denominator of its jth coordinate before rounding. Upper endpoints use
+the corresponding `upper_` fields. Inspect `status` before interpreting
+any `None`.
 
 ### Why a change of units cannot silently drop a reading
 
@@ -68,8 +71,10 @@ returned floating-point witness must satisfy it to within
 the row's units. It adds no fixed absolute tolerance to a small reading.
 
 The verifier also requires a feasible point in exact arithmetic. If needed
-it solves the proposed binding equalities for a correction using rational
-elimination and checks every inequality again. For a minimization, a
+it corrects the equalities selected by nonzero dual multipliers using
+rational elimination. It rechecks every inequality and corrects remaining
+roundoff-sized violations. Mere proximity to an endpoint never makes
+both sides of a narrow slab equalities. For a minimization, a
 nonnegative combination of binding normals must equal the negative
 objective vector. The implied optimum must agree with the candidate and
 the reported objective to relative tolerance `1e-12`. Thus a feasible
@@ -80,8 +85,10 @@ whose combined normal is zero and whose combined limit is strictly negative.
 For an unbounded direction the homogeneous inequalities must hold and the
 objective must decrease along the direction. A failed check leaves the
 answer uncertain. This conservative test can withhold results in nearly
-degenerate systems. Finite reported endpoints are floating-point estimates,
-not outward-rounded enclosures. These checks target small benchmark systems.
+degenerate systems. The displayed limits are nearest binary64 values of
+the certified extrema. If different limits would both round to the same
+value, the result reports numerical uncertainty. These checks target
+small benchmark systems.
 
 ## Dakota consequence
 

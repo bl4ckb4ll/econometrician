@@ -1,6 +1,6 @@
 import math
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, permutations
 
 import numpy as np
 import pytest
@@ -109,11 +109,47 @@ def test_nontrivial_empty_set_and_exact_boundary_roundoff():
     assert empty["status"] == "infeasible"
     third = inverse_interval_bounds([[3]], [1], [0])
     assert third["lower"] == third["upper"] == [1/3]
+    assert third["lower_ratio"] == third["upper_ratio"] == [(1, 3)]
     huge = inverse_interval_bounds([[1e308]], [1e308], [1e308])
     assert huge["lower"] == [0] and huge["upper"] == [2]
     adjacent = inverse_interval_bounds([[1], [1]], [1, math.nextafter(1., 2.)], [0, 0])
     assert adjacent["status"] in {"infeasible", "numerical_uncertainty"}
     assert adjacent["lower"] == adjacent["upper"] == [None]
+
+
+def test_close_limits_are_not_two_equalities():
+    for factor in (2.**-200, 1., 2.**200):
+        radius = 1e-15
+        result = inverse_interval_bounds([[factor]], [factor], [factor * radius])
+        assert result["status"] == "bounded"
+        assert result["lower"] == [1 - radius] and result["upper"] == [1 + radius]
+        for side, sign in (("lower", -1), ("upper", 1)):
+            assert Fraction(*result[side + "_ratio"][0]) == 1 + sign * Fraction(radius)
+    unresolved = inverse_interval_bounds([[1]], [1], [1e-20])
+    assert unresolved["status"] == "numerical_uncertainty"
+    assert unresolved["lower"] == unresolved["upper"] == [None]
+    assert "collapse" in unresolved["reason"]
+
+
+def test_permuting_rows_cannot_widen_or_reverse_a_singleton():
+    # The first two equations force x = -10 and y = 1. The third is redundant.
+    matrix = np.array([[-9, -1], [8, 4], [-1, -1]])
+    center = np.array([89, -76, 9])
+    for order in permutations(range(3)):
+        result = inverse_interval_bounds(matrix[list(order)], center[list(order)],
+                                         [0] * 3, [(-10, 10)] * 2)
+        assert result["status"] == "bounded"
+        assert result["lower"] == result["upper"] == [-10., 1.]
+        for side in ("lower", "upper"):
+            assert result[side + "_ratio"] == [(-10, 1), (1, 1)]
+            assert result[side + "_witness"] == [[-10, 1], [-10, 1]]
+            np.testing.assert_allclose(result[side + "_candidate"], [[-10, 1], [-10, 1]])
+
+
+def test_masked_state_limit_cannot_become_a_prior():
+    limits = [np.ma.array([0, 1], mask=[False, True])]
+    with pytest.raises(ValueError, match="state bounds.*masked"):
+        inverse_interval_bounds([[1]], [2], [.5], limits)
 
 
 @pytest.mark.parametrize("fault", ["other_coordinate", "prior", "objective", "interior",
@@ -198,6 +234,7 @@ def test_rescaled_projections_against_exact_planar_intersections():
                 assert answer["status"] == "infeasible"
                 continue
             assert answer["status"] == "bounded"
-            coordinates = np.array(vertices, dtype=float)
-            np.testing.assert_allclose(answer["lower"], coordinates.min(axis=0), rtol=1e-12)
-            np.testing.assert_allclose(answer["upper"], coordinates.max(axis=0), rtol=1e-12)
+            for side, extremum in (("lower", min), ("upper", max)):
+                expected = [extremum(column) for column in zip(*vertices)]
+                assert answer[side + "_ratio"] == [value.as_integer_ratio() for value in expected]
+                assert answer[side] == [float(value) for value in expected]
