@@ -1,0 +1,113 @@
+module ContactHistory
+
+import AllenKey
+import Data.Primitives.Views
+import Interval.Exact
+import Interval.Product
+
+public export
+data ContactReach = SupportingLine | LocalFootprint SectionPoint
+
+-- A rate is conditional on this particular engagement, including load,
+-- wheel, contact location and material. Its reference identifies that premise.
+-- Advance is measured along the nominated face axis. At a tilted contact
+-- physical wheel-normal travel equals this advance multiplied by cos(ε).
+public export
+data AdvanceEvidence = AdvanceUnknown
+                     | WitnessedAdvance ExactRational
+                     | ConditionalRate Text ExactRational
+
+public export
+record HeldContact where
+  constructor Hold
+  nominated_face : HexFace
+  tangent_over_root_three : ExactRational
+  reach : ContactReach
+  engaged_seconds : ExactRational
+  normal_force_newtons : Maybe ExactRational
+  advance_evidence : AdvanceEvidence
+
+public export
+data ContactIssue = UnmeasuredRemoval | LocalShapeRequired
+                  | NegativeDuration | NegativeForce | NegativeTravel | NegativeRate
+                  | TravelWithoutTime
+
+-- A deferred or inconsistent episode returns the last established section.
+-- Later episodes depend on its unresolved surface and cannot be replayed.
+public export
+data ContactOutcome = AfterContacts KeySection
+                    | StoppedAt HeldContact ContactIssue KeySection
+                    | NoSectionRemaining
+
+negative : ExactRational → Bool
+negative amount = rational_less amount (whole 0)
+
+advance_from : ExactRational → AdvanceEvidence → Either ContactIssue ExactRational
+advance_from seconds AdvanceUnknown =
+  if rational_equal seconds (whole 0) then Right (whole 0) else Left UnmeasuredRemoval
+advance_from seconds (WitnessedAdvance travel) =
+  if negative travel then Left NegativeTravel else
+  if rational_equal seconds (whole 0) && rational_less (whole 0) travel
+    then Left TravelWithoutTime else Right travel
+advance_from seconds (ConditionalRate _ rate) =
+  if negative rate then Left NegativeRate else Right (multiply_rational seconds rate)
+
+intercept_advance : HeldContact → Either ContactIssue ExactRational
+intercept_advance episode =
+  if negative episode.engaged_seconds then Left NegativeDuration else
+  if maybe False negative episode.normal_force_newtons then Left NegativeForce else do
+    advance ← advance_from episode.engaged_seconds episode.advance_evidence
+    case episode.reach of
+      SupportingLine ⇒ Right advance
+      LocalFootprint _ ⇒ if rational_equal episode.engaged_seconds (whole 0)
+                            then Right (whole 0) else Left LocalShapeRequired
+
+-- Geometric supports are exact but their fractions need not be reduced. A
+-- long series of visits feeds each result back into the polygon. Cancel at
+-- this boundary to avoid carrying growing common factors into the next cut.
+common_divisor : Number → ±Number → ±Number → ±Number
+common_divisor Z _ _ = 1
+common_divisor (S remaining) previous divisor =
+  case IntegerV.divides previous divisor of
+    DivByZero ⇒ previous
+    DivBy _ remainder _ ⇒ common_divisor remaining divisor remainder
+
+reduced_depth : ExactRational → ExactRational
+reduced_depth original@(Ratio numerator denominator) =
+  let bottom = denominator_value denominator
+      -- Each nonzero remainder decreases by at least one.
+      common = common_divisor (S (cast bottom)) (abs numerator) bottom
+  in case (IntegerV.divides numerator common, IntegerV.divides bottom common) of
+       (DivBy top 0 _, DivBy reduced_bottom 0 _) ⇒
+         case the Number (cast reduced_bottom) of
+           S predecessor ⇒ over top (OnePlus predecessor)
+           Z ⇒ original
+       _ ⇒ original
+
+apply_episodes : List GrinderPass → KeySection → List HeldContact → ContactOutcome
+apply_episodes _ key [] = AfterContacts key
+apply_episodes passes key (episode :: later) =
+  case intercept_advance episode of
+    Left issue ⇒ StoppedAt episode issue key
+    Right advance ⇒
+      if rational_equal advance (whole 0) then apply_episodes passes key later else
+        let orientation = Setting episode.tangent_over_root_three (whole 0)
+            contact_wall = face_wall target_apothem episode.nominated_face orientation
+            next_intercept = subtract_rational (extent key contact_wall.outward) advance
+            depth = reduced_depth (subtract_rational target_apothem next_intercept)
+            pass = Grind episode.nominated_face ({ excess_inward_mm := depth } orientation)
+            next_passes = pass :: passes
+        in case ground_key next_passes (const sharp) of
+             Nothing ⇒ NoSectionRemaining
+             Just next_key ⇒ apply_episodes next_passes next_key later
+
+-- Start with the actual convex polygon left by a set of absolute cuts.
+-- Each new angle engages the current supporting line of the remaining metal.
+-- A finite list of angles gives a faceted sweep. Local hollows and a curved
+-- starting section require their own geometry for clipping.
+export
+evolve_contacts : List GrinderPass → List HeldContact → ContactOutcome
+evolve_contacts existing_cuts contacts =
+  case ground_key existing_cuts (const sharp) of
+    Nothing ⇒ NoSectionRemaining
+    Just key ⇒ apply_episodes existing_cuts key contacts

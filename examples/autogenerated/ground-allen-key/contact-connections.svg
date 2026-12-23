@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="388.8pt" height="482.4pt" viewBox="0 0 388.8 482.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Opposite-flat and corner grinding errors</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Opposite-flat and corner grinding errors</dc:title>
+    <dc:description>Two equal 6.90 mm widths can have different midlines. A 0.10 mm plunge at 20 degrees to the right flat normal and 40 degrees to the left normal leaves setbacks of 0.292 and 0.156 mm.</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 482.4
+L 388.8 482.4
+L 388.8 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 31.8816 112.843008
+L 356.9184 112.843008
+L 356.9184 95.216112
+L 31.8816 95.216112
+z
+" clip-path="url(#p7ccd462ffc)" style="fill: #f4d9ca; stroke-dasharray: 3,2; stroke-dashoffset: 0; stroke: #637983; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 31.8816 112.843008
+L 304.912512 112.843008
+L 304.912512 95.216112
+L 31.8816 95.216112
+z
+" clip-path="url(#p7ccd462ffc)" style="fill: #deeee9; stroke: #006a64; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 31.8816 185.022108
+L 356.9184 185.022108
+L 356.9184 167.395212
+L 31.8816 167.395212
+z
+" clip-path="url(#p7ccd462ffc)" style="fill: #f4d9ca; stroke-dasharray: 3,2; stroke-dashoffset: 0; stroke: #637983; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 57.884544 185.022108
+L 330.915456 185.022108
+L 330.915456 167.395212
+L 57.884544 167.395212
+z
+" clip-path="url(#p7ccd462ffc)" style="fill: #deeee9; stroke: #006a64; stroke-width: 1.3; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_1">
+    <path d="M 194.4 118.313424
+L 194.4 89.745696
+" clip-path="url(#p7ccd462ffc)" style="fill: none; stroke-dasharray: 2,2; stroke-dashoffset: 0; stroke: #637983"/>
+   </g>
+   <g id="line2d_2">
+    <defs>
+     <path id="m56c806abaa" d="M 0 2.5
+C 0.663008 2.5 1.29895 2.236584 1.767767 1.767767
+C 2.236584 1.29895 2.5 0.663008 2.5 0
+C 2.5 -0.663008 2.236584 -1.29895 1.767767 -1.767767
+C 1.29895 -2.236584 0.663008 -2.5 0 -2.5
+C -0.663008 -2.5 -1.29895 -2.236584 -1.767767 -1.767767
+C -2.236584 -1.29895 -2.5 -0.663008 -2.5 0
+C -2.5 0.663008 -2.236584 1.29895 -1.767767 1.767767
+C -1.29895 2.236584 -0.663008 2.5 0 2.5
+z
+" style="stroke: #006a64"/>
+    </defs>
+    <g clip-path="url(#p7ccd462ffc)">
+     <use xlink:href="#m56c806abaa" x="168.397056" y="104.02956" style="fill: #006a64; stroke: #006a64"/>
+    </g>
+   </g>
+   <g id="line2d_3">
+    <path d="M 194.4 190.492524
+L 194.4 161.924796
+" clip-path="url(#p7ccd462ffc)" style="fill: none; stroke-dasharray: 2,2; stroke-dashoffset: 0; stroke: #637983"/>
+   </g>
+   <g id="line2d_4">
+    <g clip-path="url(#p7ccd462ffc)">
+     <use xlink:href="#m56c806abaa" x="194.4" y="176.20866" style="fill: #006a64; stroke: #006a64"/>
+    </g>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 11.6px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="23.328" y="82.461607" transform="rotate(-0 23.328 82.461607)">One extra cut of 0.10 mm on the right</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #006a64" x="168.397056" y="129.786771" transform="rotate(-0 168.397056 129.786771)">Midline moves 0.05 mm left</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 11.6px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="23.328" y="154.640707" transform="rotate(-0 23.328 154.640707)">Two extra cuts of 0.05 mm each</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #006a64" x="194.4" y="201.965871" transform="rotate(-0 194.4 201.965871)">Midline stays centered</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_6">
+    <path d="M 40.306729 465.203859
+L 136.155785 409.86538
+L 298.528596 438.496088
+L 352.037362 469.389388
+L 368.339506 544.728918
+L 16.755035 544.728918
+z
+" clip-path="url(#pd9cac59eb0)" style="fill: #deeee9"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 192.547271 377.307741
+L 136.155785 409.86538
+L 298.528596 438.496088
+z
+" clip-path="url(#pd9cac59eb0)" style="fill: #f4d9ca"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 210.545047 346.134678
+C 208.730322 345.086946 206.827567 344.199677 204.858475 343.482986
+C 202.889382 342.766295 200.861462 342.222915 198.797833 341.859042
+" clip-path="url(#pd9cac59eb0)" style="fill: none; stroke: #182e38; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 198.943195 341.034653
+C 194.711944 340.28857 190.382597 340.28857 186.151347 341.034653
+C 181.920096 341.780737 177.85184 343.261461 174.130941 345.409723
+" clip-path="url(#pd9cac59eb0)" style="fill: none; stroke: #182e38; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 40.306729 465.203859
+L 136.155785 409.86538
+L 298.528596 438.496088
+L 352.037362 469.389388
+" clip-path="url(#pd9cac59eb0)" style="fill: none; stroke: #006a64; stroke-width: 1.9; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_6">
+    <path d="M 136.155785 409.86538
+L 192.547271 377.307741
+L 298.528596 438.496088
+" clip-path="url(#pd9cac59eb0)" style="fill: none; stroke-dasharray: 4.2,2.76; stroke-dashoffset: 0; stroke: #637983; stroke-width: 1.2"/>
+   </g>
+   <g id="line2d_7">
+    <path d="M 136.155785 409.86538
+L 298.528596 438.496088
+" clip-path="url(#pd9cac59eb0)" style="fill: none; stroke: #943e25; stroke-width: 1.9; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_8">
+    <path d="M 192.547271 377.307741
+L 224.357294 322.211164
+" clip-path="url(#pd9cac59eb0)" style="fill: none; stroke-dasharray: 3,2.5; stroke-dashoffset: 0; stroke: #637983"/>
+   </g>
+   <g id="line2d_9">
+    <path d="M 192.547271 377.307741
+L 160.737247 322.211164
+" clip-path="url(#pd9cac59eb0)" style="fill: none; stroke-dasharray: 3,2.5; stroke-dashoffset: 0; stroke: #637983"/>
+   </g>
+   <g id="line2d_10">
+    <path d="M 192.547271 377.307741
+L 205.993247 301.051818
+" clip-path="url(#pd9cac59eb0)" style="fill: none; stroke: #943e25; stroke-width: 1.25; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_11">
+    <defs>
+     <path id="m9365327f8d" d="M 0 2
+C 0.530406 2 1.03916 1.789267 1.414214 1.414214
+C 1.789267 1.03916 2 0.530406 2 0
+C 2 -0.530406 1.789267 -1.03916 1.414214 -1.414214
+C 1.03916 -1.789267 0.530406 -2 0 -2
+C -0.530406 -2 -1.03916 -1.789267 -1.414214 -1.414214
+C -1.789267 -1.03916 -2 -0.530406 -2 0
+C -2 0.530406 -1.789267 1.03916 -1.414214 1.414214
+C -1.03916 1.789267 -0.530406 2 0 2
+z
+" style="stroke: #006a64"/>
+    </defs>
+    <g clip-path="url(#pd9cac59eb0)">
+     <use xlink:href="#m9365327f8d" x="136.155785" y="409.86538" style="fill: #006a64; stroke: #006a64"/>
+    </g>
+   </g>
+   <g id="line2d_12">
+    <g clip-path="url(#pd9cac59eb0)">
+     <use xlink:href="#m9365327f8d" x="298.528596" y="438.496088" style="fill: #006a64; stroke: #006a64"/>
+    </g>
+   </g>
+   <g id="text_5">
+    <g id="patch_10">
+     <path d="M 202.071548 331.941028
+L 219.670298 331.941028
+L 219.670298 321.98681
+L 202.071548 321.98681
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #182e38" x="210.870923" y="329.585325" transform="rotate(-0 210.870923 329.585325)">20°</text>
+   </g>
+   <g id="text_6">
+    <g id="patch_11">
+     <path d="M 174.444733 329.523995
+L 192.043483 329.523995
+L 192.043483 319.569777
+L 174.444733 319.569777
+z
+" style="fill: #ffffff"/>
+    </g>
+    <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #182e38" x="183.244108" y="327.168292" transform="rotate(-0 183.244108 327.168292)">40°</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #943e25" x="211.434436" y="303.949161" transform="rotate(-0 211.434436 303.949161)">Wheel normal</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #425864" x="124.741694" y="327.890614" transform="rotate(-0 124.741694 327.890614)">Face normal</text>
+   </g>
+   <g id="patch_12">
+    <path d="M 152.693796 326.294758
+Q 156.972652 326.402648 161.251508 326.510539
+" style="fill: none; stroke: #637983; stroke-width: 0.65; stroke-linecap: round"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 192.547271 377.307741
+Q 188.913223 397.91745 185.570392 416.875587
+" style="fill: none; stroke: #943e25; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 188.2346 413.283652
+L 185.570392 416.875587
+L 184.295369 412.589059
+z
+" style="fill: #943e25; stroke: #943e25; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 108.8314 380.764571
+Q 133.857909 388.333341 158.884417 395.902111
+" style="fill: none; stroke: #637983; stroke-width: 0.85; stroke-linecap: round"/>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #182e38" x="80.793635" y="375.320418" transform="rotate(-0 80.793635 375.320418)">0.156 mm</text>
+   </g>
+   <g id="patch_15">
+    <path d="M 297.809972 386.165771
+Q 278.434797 400.409635 259.059621 414.653499
+" style="fill: none; stroke: #637983; stroke-width: 0.85; stroke-linecap: round"/>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 11px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #182e38" x="310.997753" y="379.505948" transform="rotate(-0 310.997753 379.505948)">0.292 mm</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #006a64" x="129.764329" y="442.719062" transform="rotate(-0 129.764329 442.719062)">Left flat</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #006a64" x="261.608506" y="448.578803" transform="rotate(-0 261.608506 448.578803)">Right flat</text>
+   </g>
+  </g>
+  <g id="line2d_13">
+   <path d="M 23.328 239.2704
+L 365.472 239.2704
+" style="fill: none; stroke: #c4cecf; stroke-width: 0.7; stroke-linecap: square"/>
+  </g>
+  <g id="text_13">
+   <text style="font-weight: 700; font-size: 16.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="23.328" y="33.763022" transform="rotate(-0 23.328 33.763022)">Opposite flats</text>
+  </g>
+  <g id="text_14">
+   <text style="font-size: 12px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="23.328" y="53.016525" transform="rotate(-0 23.328 53.016525)">Both sections finish 6.90 mm across.</text>
+  </g>
+  <g id="text_15">
+   <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #425864" x="23.328" y="227.675316" transform="rotate(-0 23.328 227.675316)">Removed metal is shaded peach. Offsets are enlarged.</text>
+  </g>
+  <g id="text_16">
+   <text style="font-weight: 700; font-size: 16.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="23.328" y="265.315022" transform="rotate(-0 23.328 265.315022)">One plunge at a 120° corner</text>
+  </g>
+  <g id="text_17">
+   <text style="font-size: 11.7px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #182e38" x="23.328" y="284.340572" transform="rotate(-0 23.328 284.340572)">The wheel advances 0.10 mm along its normal.</text>
+  </g>
+  <g id="text_18">
+   <text style="font-size: 9.5px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #425864" x="23.328" y="465.9984" transform="rotate(-0 23.328 465.9984)">Setbacks are measured along the original flats.</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p7ccd462ffc">
+   <rect x="23.328" y="56.9232" width="342.144" height="151.956"/>
+  </clipPath>
+  <clipPath id="pd9cac59eb0">
+   <rect x="39.775447" y="286.0632" width="313.914706" height="170.7696"/>
+  </clipPath>
+ </defs>
+</svg>
