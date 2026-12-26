@@ -39,6 +39,20 @@ The design record distinguishes nilpotent `epsilon^2=0` from ordered nonstandard
 
 The record contains ordinary Jacobian ideas, a sweep second derivative, and the valid general nearest-curve relation `E''=1-r kappa`, but no recovered definition of the named project object. The implementation refuses to invent one.
 
+### Checking a stationary branch
+
+[projection.pi](projection.pi) calls [Fulton’s nearest-curve module](https://github.com/walnut-burgundy/fulton/blob/c53b374813c5dd52ae6290b598d27cc5a6618e47/references/mikhail-gromov/nearest_curve.pi) on each supplied normal foot and checks the answer against the existing benchmark. Only local minima have a reported arc-length response. A maximum or unresolved derivative gets an empty response and an explicit classification. The [circle example](data/unit-circle.tsv) exercises all three cases. [The explanation](reports/curvature_second_order.md) gives the assumptions and the counterexample.
+
+Use [Ithon 74ab6d6](https://github.com/dilapidated-shed/ithon/tree/74ab6d6044b07b76a910978437a34a6b5ac6acda) with the two absolute directories `FULTON/references/mikhail-gromov` and `BENCHMARK/src` on `PYTHONPATH`. BENCHMARK denotes this directory. The [workflow](../../.github/workflows/nearest-curve.yml) pins both repositories.
+
+| Arguments to Ithon | Result |
+| --- | --- |
+| `BENCHMARK/projection.pi --check` | Check all 12 reference cases shared with Fulton |
+| `BENCHMARK/projection.pi BENCHMARK/data/unit-circle.tsv` | Print the per-branch results for the supplied TSV |
+| `BENCHMARK/test_projection.pi` | Check invalid inputs, distances on either side of the center and invariance under normal reversal |
+
+Use the same five columns as the sample for other inputs. The tangent perturbation is the projected change in the observation. Offset and signed curvature must use the same normal and reciprocal length units. The tolerance is dimensionless. The supplied branches must already be stationary. The program does not search for the nearest point or supply physical adjustments.
+
 ## Deliverables
 
 1. **Evidence ledger** — 87 normalized rows with source/provenance/state fields, partitioned for review as `data/evidence_ledger_001-030.csv`, `data/evidence_ledger_031-060.csv`, and `data/evidence_ledger_061-087.csv`.

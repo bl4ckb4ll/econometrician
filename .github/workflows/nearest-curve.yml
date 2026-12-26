@@ -1,0 +1,39 @@
+name: Compare Dakota with Fulton
+on:
+  push:
+    paths: &paths
+      - 'notes/dakota-alignment-benchmark/**'
+      - '.github/workflows/nearest-curve.yml'
+  pull_request:
+    paths: *paths
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: dilapidated-shed/ithon
+          ref: 74ab6d6044b07b76a910978437a34a6b5ac6acda
+          path: _ithon
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: walnut-burgundy/fulton
+          ref: c53b374813c5dd52ae6290b598d27cc5a6618e47
+          path: _math
+          persist-credentials: false
+      - name: Compare Dakota with Fulton
+        env:
+          PYTHONOPTIMIZE: "0"
+          PYTHONPATH: ${{ github.workspace }}/_math/references/mikhail-gromov:${{ github.workspace }}/notes/dakota-alignment-benchmark/src
+        run: |
+          ./_ithon/ithon notes/dakota-alignment-benchmark/projection.pi --check
+          ./_ithon/ithon notes/dakota-alignment-benchmark/test_projection.pi
