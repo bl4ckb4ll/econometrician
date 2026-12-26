@@ -143,6 +143,13 @@ Bayesian/frequentist interpretation. It also links the book's bootstrap chapter
 and records the source-reuse decisions.  The repository links and summarizes
 these sources; it does not mirror the book chapter or blog article text.
 
+## Planning a three-factor experiment
+
+[Can the shop try the missing display?](notes/three-factor-displays/) uses
+Ithon to find every reallocation that preserves the three pairwise tables.
+It distinguishes a display the shop has omitted from one its measurement
+rules exclude. The example runs separately from the statistical dispatcher.
+
 ## Research notes — not implemented methods
 
 [Identifying a suspension response map](notes/suspension-response-identification.md)

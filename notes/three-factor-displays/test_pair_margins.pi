@@ -1,0 +1,131 @@
+"""Compare the proposed bounds with all schedules of up to eight visits."""
+from builtins import ValueError, list as materialize, map, RuntimeError
+from contextlib import redirect_stdout
+from pathlib import Path
+from sys import flags
+from io import StringIO
+from itertools import combinations_with_replacement
+from pair_margins import read_schedule, step_bounds, report
+
+
+def count_visits(assignments ∈ list[int]) → dict[str, int]:
+    counts ∈ dict[str, int] ← {}
+    codes ← ["000", "001", "010", "011", "100", "101", "110", "111"]
+    for code in codes:
+        counts[code] ← 0
+    for index in assignments:
+        code ← codes[index]
+        counts[code] ← counts[code] + 1
+    return counts
+
+
+def margins(counts ∈ dict[str, int]) → str:
+    totals ∈ dict[str, int] ← {}
+    for pair in ["00", "01", "10", "11"]:
+        x ← pair[0]
+        y ← pair[1]
+        totals["ab" + pair] ← counts[pair + "0"] + counts[pair + "1"]
+        totals["ac" + pair] ← counts[x + "0" + y] + counts[x + "1" + y]
+        totals["bc" + pair] ← counts["0" + pair] + counts["1" + pair]
+    return str(totals)
+
+
+def check_tables(visits ∈ int) → int:
+    # Enumerate by assignment, independent of the alternating-move formula.
+    allocations ∈ list[list[int]] ← materialize(map(materialize, combinations_with_replacement(range(8), visits)))
+    groups ∈ dict[str, list[dict[str, int]]] ← {}
+    for allocation in allocations:
+        counts ← count_visits(allocation)
+        key ← margins(counts)
+        if not (key ∈ groups):
+            empty ∈ list[dict[str, int]] ← []
+            groups[key] ← empty
+        groups[key].append(counts)
+    for key in groups:
+        for original in groups[key]:
+            forbidden ∈ list[str] ← []
+            for minimum in [0, 1]:
+                expected ∈ list[int] ← []
+                for alternative in groups[key]:
+                    admissible ← True
+                    for code in alternative:
+                        if alternative[code] < minimum:
+                            admissible ← False
+                    if admissible:
+                        expected.append(alternative["110"] - original["110"])
+                actual ∈ tuple[int, int] ← step_bounds(original, forbidden, minimum)
+                steps ∈ list[int] ← materialize(range(actual[0], actual[1] + 1))
+                assert set(steps) == set(expected)
+            for code in original:
+                if original[code] == 0:
+                    frozen ∈ tuple[int, int] ← step_bounds(original, [code], 0)
+                    assert frozen == (0, 0)
+                    impossible ∈ tuple[int, int] ← step_bounds(original, [code], 1)
+                    assert impossible[0] > impossible[1]
+                    for alternative in groups[key]:
+                        if alternative[code] == 0:
+                            assert alternative == original
+    return len(allocations)
+
+
+def output(lines ∈ list[str]) → str:
+    capture ∈ StringIO ← StringIO()
+    with redirect_stdout(capture):
+        report(lines)
+    text ∈ str ← capture.getvalue()
+    return text
+
+
+def check_input() → None:
+    header ← "display\tpermitted\tvisits"
+    lines ← [header, "110\tyes\t0", "000\tyes\t2", "101\tyes\t2",
+             "010\tyes\t2", "100\tyes\t2", "011\tyes\t2", "111\tyes\t2", "001\tyes\t2"]
+    parsed ∈ tuple[dict[str, int], list[str]] ← read_schedule(lines)
+    full ∈ tuple[int, int] ← step_bounds(parsed[0], parsed[1], 1)
+    assert full == (1, 1)
+    example ∈ list[str] ← Path(__file__).with_name("display.tsv").read_text().splitlines()
+    free ← output(example)
+    assert output(lines) == free
+    assert "permitted but absent 110" ∈ free
+    assert "000\t3\n001\t1\n010\t1\n011\t3\n100\t1\n101\t3\n110\t1\n111\t1\n" ∈ free
+    lines[7] ← "111\tyes\t1"
+    scarce ← output(lines)
+    assert "permitted but absent 110" ∈ scarce
+    assert "permitted steps 0 through 1" ∈ scarce
+    assert "covering all eight displays is impossible" ∈ scarce
+    lines[7] ← "111\tyes\t2"
+    lines[1] ← "110\tyes\t2"
+    lines[8] ← "001\tyes\t0"
+    reverse ← output(lines)
+    assert "steps covering all eight displays -1 through -1" ∈ reverse
+    assert "000\t1\n001\t1\n010\t3\n011\t1\n100\t3\n101\t1\n110\t1\n111\t3\n" ∈ reverse
+    lines[8] ← "001\tyes\t2"
+    lines[1] ← "110\tno\t0"
+    blocked ∈ tuple[dict[str, int], list[str]] ← read_schedule(lines)
+    assert blocked[0] == parsed[0]
+    assert blocked[1] == ["110"]
+    restricted ← output(lines)
+    assert "ab = abc on every permitted display" ∈ restricted
+    assert "permitted steps 0 through 0" ∈ restricted
+    assert "covering all eight displays is impossible" ∈ restricted
+    assert not ("display\tvisits" ∈ restricted)
+    for bad in ["101\tyes\t0", "120\tyes\t1", "110\tno\t1", "110\t?\t0",
+                "110\tyes\t-1", "110\tyes\t0.5", "110\tyes", "110\tyes\t0\tother"]:
+        lines[1] ← bad
+        rejected ← False
+        try:
+            read_schedule(lines)
+        except ValueError:
+            rejected ← True
+        assert rejected, bad
+
+
+optimization ∈ int ← flags.optimize
+if optimization != 0:
+    raise RuntimeError("tests require assertions")
+check_input()
+checked ← 0
+for size in range(9):
+    checked ← checked + check_tables(size)
+assert checked == 12870
+print("Checked", checked, "schedules against all tables with matching margins")

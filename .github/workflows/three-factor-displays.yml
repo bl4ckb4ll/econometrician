@@ -1,0 +1,48 @@
+name: Three-factor display schedules
+on:
+  push:
+    paths:
+      - 'notes/three-factor-displays/**'
+      - '.github/workflows/three-factor-displays.yml'
+  pull_request:
+    paths:
+      - 'notes/three-factor-displays/**'
+      - '.github/workflows/three-factor-displays.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  pair-margins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify checked out revision
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - name: Check out the pinned Ithon frontend
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: dilapidated-shed/ithon
+          ref: 74ab6d6044b07b76a910978437a34a6b5ac6acda
+          path: frontend
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ithon
+            /ithon_host.py
+            /Lib/ithon_static.py
+            /Lib/ithon_frontend.py
+            /Lib/ithon_run.py
+      - name: Run the example and compare with enumerated schedules
+        env:
+          ITHON_CHECK_RECEIPT: ${{ runner.temp }}/checked-ithon.txt
+        run: |
+          frontend/ithon notes/three-factor-displays/pair_margins.pi < notes/three-factor-displays/display.tsv
+          frontend/ithon notes/three-factor-displays/test_pair_margins.pi
+          cat "$ITHON_CHECK_RECEIPT"

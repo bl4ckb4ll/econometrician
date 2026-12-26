@@ -1,0 +1,97 @@
+"""Reallocate a planned 2 × 2 × 2 experiment with all pair margins fixed."""
+import sys
+from builtins import ValueError, SystemExit
+
+display_codes ← ["000", "001", "010", "011", "100", "101", "110", "111"]
+even_codes ← ["000", "011", "101", "110"]
+
+
+def read_schedule(lines ∈ list[str]) → tuple[dict[str, int], list[str]]:
+    if len(lines) != 9:
+        raise ValueError("expected a header and one row per display")
+    if lines[0] != "display\tpermitted\tvisits":
+        raise ValueError("expected display, permitted, visits separated by tabs")
+    counts ∈ dict[str, int] ← {}
+    forbidden ∈ list[str] ← []
+    for row in range(1, 9):
+        fields ∈ list[str] ← lines[row].split("\t")
+        if len(fields) != 3:
+            raise ValueError("expected three fields on row " + str(row + 1))
+        code ← fields[0]
+        if not (code ∈ display_codes) or code ∈ counts:
+            raise ValueError("unknown or repeated display " + code)
+        if not (fields[1] ∈ ["yes", "no"]):
+            raise ValueError("state yes or no for " + code)
+        digits ∈ bool ← fields[2].isdecimal()
+        if not digits:
+            raise ValueError("expected a nonnegative visit count for " + code)
+        counts[code] ← int(fields[2])
+        if fields[1] == "no":
+            if counts[code] != 0:
+                raise ValueError("visits assigned to forbidden display " + code)
+            forbidden.append(code)
+    return (counts, forbidden)
+
+
+def step_bounds(counts ∈ dict[str, int], forbidden ∈ list[str], minimum ∈ int) → tuple[int, int]:
+    # A step adds one visit to each even cell and removes one from each odd cell.
+    # Requiring a minimum for *every* cell gives one bound per cell.
+    if minimum < 0:
+        raise ValueError("negative minimum")
+    lower ← minimum - counts["000"]
+    upper ← counts["001"] - minimum
+    for code in display_codes:
+        if code ∈ even_codes:
+            if minimum - counts[code] > lower:
+                lower ← minimum - counts[code]
+        elif counts[code] - minimum < upper:
+            upper ← counts[code] - minimum
+    if len(forbidden) > 0:
+        # Only the zero move leaves even one specified structural zero intact.
+        if lower < 0:
+            lower ← 0
+        if upper > 0:
+            upper ← 0
+    return (lower, upper)
+
+
+def report(lines ∈ list[str]) → None:
+    schedule ← read_schedule(lines)
+    counts ← schedule[0]
+    forbidden ← schedule[1]
+    for code in display_codes:
+        if code ∈ forbidden:
+            print("forbidden", code)
+        elif counts[code] == 0:
+            print("permitted but absent", code)
+    if "110" ∈ forbidden:
+        print("ab = abc on every permitted display")
+    elif counts["110"] == 0:
+        print("ab = abc on this plan. Permitted display 110 would separate them.")
+    else:
+        print("110 separates ab from abc")
+    steps ← step_bounds(counts, forbidden, 0)
+    print("permitted steps", steps[0], "through", steps[1])
+    full ← step_bounds(counts, forbidden, 1)
+    if full[0] > full[1]:
+        print("covering all eight displays is impossible with these margins and rules")
+        return
+    print("steps covering all eight displays", full[0], "through", full[1])
+    # Exhibit a feasible plan changing the fewest assignments.
+    step ← 0
+    if full[0] > 0:
+        step ← full[0]
+    elif full[1] < 0:
+        step ← full[1]
+    print("display\tvisits")
+    for code in display_codes:
+        change ← step if code ∈ even_codes else -step
+        print(code + "\t" + str(counts[code] + change))
+
+
+if __name__ == "__main__":
+    lines ∈ list[str] ← sys.stdin.read().splitlines()
+    try:
+        report(lines)
+    except ValueError as problem:
+        raise SystemExit(str(problem))
