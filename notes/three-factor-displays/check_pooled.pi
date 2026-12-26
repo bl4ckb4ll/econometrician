@@ -1,0 +1,146 @@
+"""Check the pooled ModCloth example by reconstructing complete assignments.
+
+The 4,000 units are a rational probability grid, never a sample size.
+Each reported gain has numerator (missing sales contribution minus
+the black-only baseline contribution) and denominator mass in cell 110.
+"""
+from builtins import RuntimeError
+from pathlib import Path
+from sys import argv, flags
+
+codes ← ["000", "001", "010", "011", "100", "101", "110", "111"]
+known_rates ← [10, 10, 10, 10, 9, 9, 0, 11]
+
+
+def reconstruct(triple ∈ int) → list[int]:
+    # Subtract each already known subcell from the published totals.
+    counts ← [0, 0, 0, 0, 0, 0, 0, triple]
+    for pair in [3, 5, 6]:
+        counts[pair] ← 1000 - triple
+    counts[1] ← 1600 - counts[3] - counts[5] - triple
+    counts[2] ← 1600 - counts[3] - counts[6] - triple
+    counts[4] ← 1600 - counts[5] - counts[6] - triple
+    counts[0] ← 4000
+    for index in range(1, 8):
+        counts[0] ← counts[0] - counts[index]
+    return counts
+
+
+def check_pairs(counts ∈ list[int]) → None:
+    for left in range(2):
+        for right in range(left + 1, 3):
+            margins ← {"00": 0, "01": 0, "10": 0, "11": 0}
+            for index in range(8):
+                pair ← codes[index][left] + codes[index][right]
+                margins[pair] ← margins[pair] + counts[index]
+            assert margins == {"00": 1800, "01": 600, "10": 600, "11": 1000}
+
+
+def gain_numerator(counts ∈ list[int], total ∈ int) → int:
+    remaining ← total
+    for index in range(8):
+        remaining ← remaining - known_rates[index] * counts[index]
+    return remaining - known_rates[2] * counts[6]
+
+
+def component(units ∈ int, successes ∈ int, sides ∈ int) → list[int]:
+    # One generator rolls a fresh die for each slot. Count each word directly.
+    counts ∈ list[int] ← []
+    for code in codes:
+        ways ← units
+        for position in range(3):
+            if code[position] == "1":
+                ways ← ways * successes
+            else:
+                ways ← ways * (sides - successes)
+        divisor ← sides * sides * sides
+        assert ways % divisor == 0
+        counts.append(ways // divisor)
+    return counts
+
+
+def mixture(first ∈ list[int], second ∈ list[int]) → list[int]:
+    counts ∈ list[int] ← []
+    for index in range(8):
+        counts.append(first[index] + second[index])
+    check_pairs(counts)
+    return counts
+
+
+def report_row(label ∈ str, counts ∈ list[int]) → str:
+    check_pairs(counts)
+    assert counts == reconstruct(counts[7])
+    extra ← counts[3] + counts[5] + counts[6] + counts[7]
+    gain ← gain_numerator(counts, 40000)
+    return label + " " + str(counts[6]) + " " + str(gain) + " " + str(extra)
+
+
+def enumerate_tables() → None:
+    feasible ← 0
+    possible_rates ← 0
+    first ← 4001
+    last ← -1
+    for triple in range(1001):
+        counts ← reconstruct(triple)
+        allowed ← True
+        for count in counts:
+            if count < 0:
+                allowed ← False
+        if allowed:
+            check_pairs(counts)
+            feasible ← feasible + 1
+            extra ← counts[3] + counts[5] + counts[6] + counts[7]
+            missing ← counts[6]
+            assert extra - 1000 == 2 * missing
+            gain ← gain_numerator(counts, 40000)
+            if missing == 0:
+                assert gain != 0
+            else:
+                assert (gain > 0) == (extra > 1800)
+                assert (gain == 0) == (extra == 1800)
+                sales ← gain + 10 * missing
+                if 0 <= sales and sales <= 100 * missing:
+                    possible_rates ← possible_rates + 1
+            # Positive semidefiniteness of the two moment matrices.
+            if 1600 * triple >= 1000 * 1000 and 2400 * missing >= 600 * 600:
+                if missing < first:
+                    first ← missing
+                if missing > last:
+                    last ← missing
+    assert feasible == 601 and possible_rates == 564
+    assert first == 150 and last == 375
+    print("Checked", feasible, "assignment tables,", possible_rates, "compatible sales rates")
+
+
+def witness_rows() → list[str]:
+    lower ← mixture(component(3200, 1, 4), component(800, 1, 1))
+    upper ← mixture(component(1440, 0, 1), component(2560, 5, 8))
+    pooled ← mixture(component(2000, 1, 10), component(2000, 7, 10))
+    symmetric ← [1720, 80, 80, 520, 80, 520, 520, 480]
+    assert lower[6] == 150 and upper[6] == 375
+    assert pooled[6] != component(4000, 1, 2)[6]
+    assert gain_numerator(pooled, 40000) < 0
+    assert gain_numerator(symmetric, 40000) > 0
+    # Rates 10.00000, 10.00625 and 10.01000 per hundred.
+    assert gain_numerator(upper, 40000) < 0
+    assert gain_numerator(upper, 40025) == 0
+    assert gain_numerator(upper, 40040) > 0
+    return [report_row("lower", lower), report_row("upper", upper),
+            report_row("pooled", pooled), report_row("symmetric", symmetric)]
+
+
+optimization ∈ int ← flags.optimize
+if optimization != 0:
+    raise RuntimeError("verification requires assertions")
+enumerate_tables()
+expected ← witness_rows()
+for line in expected:
+    print(line)
+arguments ∈ list[str] ← argv.copy()
+if len(arguments) == 2:
+    observed ∈ list[str] ← Path(arguments[1]).read_text().splitlines()
+    if observed != expected:
+        raise RuntimeError("Macaulay2 did not reproduce the four independently counted rows")
+    print("Matched all four Macaulay2 rows")
+elif len(arguments) != 1:
+    raise RuntimeError("expected at most one Macaulay2 output file")

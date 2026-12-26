@@ -37,3 +37,24 @@ If E and O are the smallest planned counts among even and odd codes, requiring a
 Choosing the bits changes the answer. If c instead records whether there are at least two accessories anywhere on the page, both pairs imply c. No amount of sampling will produce 110. If the question concerns which item appeared first, recording only the final set can discard the comparison even when every cell occurs. Decide separately how to record assignment, rendering order, evidence of attention and the purchase window.
 
 The [worked algebra and two opposite forecasts](https://github.com/walnut-burgundy/Eisenbud-Harris/blob/7161d2cecbb87fecf0d03b029f2e66f3f0f9664e/notes/modcloth.md) explain why choosing a regression term cannot settle the missing comparison. See [the original interaction question](https://github.com/walnut-burgundy/Eisenbud-Harris/issues/1), [the econometric connection](https://github.com/bl4ckb4ll/econometrician/issues/70) and [what a projection discards](https://github.com/bl4ckb4ll/econometrician/issues/71).
+
+## What if the shop tried 110 but kept only summaries?
+
+[Check the pooled report](check_pooled.pi) with `ithon check_pooled.pi` in this directory. The earlier schedule problem had no sales data. Here the seven old rates in code order are 10, 10, 10, 10, 9, 9, unknown, 11 purchases per 100. A new randomized batch retains only the overall rate (10) and three identical pair tables. In each table the shares for 00, 01, 10, 11 are 45%, 15%, 15%, 25%. Assume the display means carry over. All inputs are invented population quantities.
+
+The checker gives total mass 4,000 to the new assignment law so the example can run in integers. It chooses the 111 count, reconstructs the doubles from pair totals, singles from slot totals and 000 by subtraction. It verifies all twelve margins. Of 601 nonnegative tables on this grid, 564 admit a purchase rate between 0 and 100 for 110. These counts say nothing about how likely any table is.
+
+For each table subtract the seven known contributions from 40,000, then subtract 10 times the mass of 110. Dividing the remainder by the mass of 110 gives the change in purchases per 100 relative to 010. Zero mass would leave the new total unexplained.
+
+| Assignment | Mass of 110 | Remainder | Mass with at least two slots filled | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Lower endpoint | 150 | −250 | 1300 | −5/3 |
+| Upper endpoint | 375 | −25 | 1750 | −1/15 |
+| Pool equal traffic at 10% and 70% | 312 | −88 | 1624 | −11/39 |
+| Symmetric allocation | 520 | 120 | 2040 | +3/13 |
+
+The first three rows use a shared fill probability per visit, with fresh independent draws for the three slots. For the first row mix 1/4 and 1 with weights 4/5 and 1/5. For the second mix 0 and 5/8 with weights 9/25 and 16/25. The checker counts the ways each display arises under each generator, separately from reconstructing the tables. It also checks the two [moment conditions](https://arxiv.org/pdf/1603.08442#page=4) on the grid. Permutation symmetry alone allows the last row.
+
+**One additional count** resolves the sign for these exact inputs. Count visits with at least two slots filled. Above 1,800 per 4,000 add gold, below 1,800 leave the slot blank, and at 1,800 the means tie. Only the three assigned slots enter this count. With sampling error or a change in who sees which layout, the same inference needs further work.
+
+An optional argument names the Macaulay2 stdout file. In this mode the checker also requires all four rows in the order above, with fields label, mass, remainder and extra count. Empty, truncated and numerically wrong reports fail. See [the continuing question](https://github.com/walnut-burgundy/Eisenbud-Harris/tree/notes/modcloth-design-ideals/notes) for the algebra.

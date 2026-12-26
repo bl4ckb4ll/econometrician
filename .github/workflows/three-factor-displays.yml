@@ -45,4 +45,5 @@ jobs:
         run: |
           frontend/ithon notes/three-factor-displays/pair_margins.pi < notes/three-factor-displays/display.tsv
           frontend/ithon notes/three-factor-displays/test_pair_margins.pi
+          frontend/ithon notes/three-factor-displays/check_pooled.pi
           cat "$ITHON_CHECK_RECEIPT"
