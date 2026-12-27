@@ -1,0 +1,113 @@
+module ConnectionChecks
+
+import AllenKey
+import Connections
+import Interval.Exact
+
+nominal : FaceSetting
+nominal = Setting (whole 0) (whole 0)
+
+depth : ExactRational → FaceSetting
+depth inward = Setting (whole 0) inward
+
+angle : ExactRational → FaceSetting
+angle slope = Setting slope (whole 0)
+
+east_and_west : FaceSetting → FaceSetting → HexFace → FaceSetting
+east_and_west east west East = east
+east_and_west east west West = west
+east_and_west _ _ _ = nominal
+
+reads : PairReading → ExactRational → ExactRational → Bool
+reads reading gap midpoint =
+  rational_equal reading.signed_gap_mm gap && rational_equal reading.midpoint_mm midpoint
+
+located : Maybe SectionPoint → ExactRational → ExactRational → Bool
+located (Just point) horizontal scaled_vertical =
+  rational_equal point.x_mm horizontal && rational_equal point.root_three_y_mm scaled_vertical
+located Nothing _ _ = False
+
+missing : Maybe value → Bool
+missing Nothing = True
+missing _ = False
+
+center_residual_is : (HexFace → FaceSetting) → ExactRational → Bool
+center_residual_is settings expected =
+  case aligned_center_residual settings of
+    Just actual ⇒ rational_equal actual expected
+    Nothing ⇒ False
+
+-- Independent normal offsets for a translation by (1/5, 2/5) in the
+-- stored point coordinates. The three pair midpoints are 1/5, 3/10, 1/10.
+translated : HexFace → FaceSetting
+translated East = depth (over (-1) (OnePlus 4))
+translated NorthEast = depth (over (-3) (OnePlus 9))
+translated NorthWest = depth (over (-1) (OnePlus 9))
+translated West = depth (over 1 (OnePlus 4))
+translated SouthWest = depth (over 3 (OnePlus 9))
+translated SouthEast = depth (over 1 (OnePlus 9))
+
+-- All dimensions and settings here are synthetic.
+export
+connection_checks : (Text → Bool → IO ()) → IO ()
+connection_checks check = do
+  let tenth = over 1 (OnePlus 9)
+  let twentieth = over 1 (OnePlus 19)
+  let one_deep = east_and_west (depth tenth) nominal
+  let both_deep = east_and_west (depth twentieth) (depth twentieth)
+  check "The same total extra depth gives 6.90 mm with different pair centers"
+    (reads (opposite_pair_at one_deep East (whole 0)) (over 69 (OnePlus 9)) (negate_rational twentieth) &&
+     reads (opposite_pair_at both_deep East (whole 0)) (over 69 (OnePlus 9)) (whole 0))
+
+  let equal_tilts = east_and_west (angle tenth) (angle tenth)
+  check "Equal opposite tilts preserve projected gap while the two stations shift oppositely"
+    (reads (opposite_pair_at equal_tilts East (whole 1)) (whole 7) (negate_rational tenth) &&
+     reads (opposite_pair_at equal_tilts East (whole (-1))) (whole 7) tenth)
+  let opposed_tilts = east_and_west (angle tenth) (angle (negate_rational tenth))
+  check "Opposing tilts leave the midpoint fixed and give gaps of 6.8 and 7.2 mm"
+    (reads (opposite_pair_at opposed_tilts East (whole 1)) (over 34 (OnePlus 4)) (whole 0) &&
+     reads (opposite_pair_at opposed_tilts East (whole (-1))) (over 36 (OnePlus 4)) (whole 0))
+  let combined = east_and_west (Setting tenth tenth) nominal
+  check "Reversing the named face at the same physical station reverses the midpoint sign"
+    (reads (opposite_pair_at combined East (whole 1)) (over 34 (OnePlus 4)) (negate_rational tenth) &&
+     reads (opposite_pair_at combined West (whole (-1))) (over 34 (OnePlus 4)) tenth)
+
+  let tilted = east_and_west (angle (over 1 (OnePlus 99))) nominal
+  let meet = adjacent_face_meet (const nominal)
+  let apothem = over 7 (OnePlus 1)
+  let negative_apothem = negate_rational apothem
+  check "The six shared meets follow the six faces around the section"
+    (located (meet East) apothem apothem && located (meet NorthEast) (whole 0) (whole 7) &&
+     located (meet NorthWest) negative_apothem apothem && located (meet West) negative_apothem negative_apothem &&
+     located (meet SouthWest) (whole 0) (whole (-7)) && located (meet SouthEast) apothem negative_apothem)
+  check "A tilt on one face moves the two adjacent sharp meets to opposite sides of x = 3.5"
+    (located (adjacent_face_meet tilted East) (over 343 (OnePlus 98)) (over 350 (OnePlus 98)) &&
+     located (adjacent_face_meet tilted SouthEast) (over 357 (OnePlus 100)) (over (-350) (OnePlus 100)))
+  check "A deeper flat moves both its meets inward and lengthens the surviving flat"
+    (located (adjacent_face_meet one_deep East) (over 17 (OnePlus 4)) (over 18 (OnePlus 4)) &&
+     located (adjacent_face_meet one_deep SouthEast) (over 17 (OnePlus 4)) (over (-18) (OnePlus 4)))
+  let both_adjacent = \face ⇒ case face of
+        NorthEast ⇒ depth (over 1 (OnePlus 4))
+        _ ⇒ one_deep face
+  check "Cutting the neighboring face also moves the shared meet"
+    (located (adjacent_face_meet both_adjacent East) (over 17 (OnePlus 4)) (over 16 (OnePlus 4)) &&
+     located (adjacent_face_meet both_adjacent SouthEast) (over 17 (OnePlus 4)) (over (-18) (OnePlus 4)))
+  let parallel = \face ⇒ case face of
+        East ⇒ angle (over 1 (OnePlus 2))
+        NorthEast ⇒ angle (over (-1) (OnePlus 2))
+        _ ⇒ nominal
+  check "A pair of parallel cuts and a meet outside the stock supply no surviving corner"
+    (missing (adjacent_face_meet parallel East) &&
+     missing (adjacent_face_meet (east_and_west (depth (whole (-2))) nominal) East))
+  let east_tangent = \face ⇒ case face of
+        NorthEast ⇒ depth (over 7 (OnePlus 3))
+        SouthEast ⇒ depth (over 7 (OnePlus 3))
+        _ ⇒ nominal
+  check "An east flat reduced to the single meeting point of its two neighbors has no surviving length"
+    (missing (adjacent_face_meet east_tangent East) && missing (adjacent_face_meet east_tangent SouthEast))
+
+  check "Aligned center closure detects one displaced pair and admits a consistent common translation"
+    (center_residual_is one_deep (negate_rational twentieth) && center_residual_is both_deep (whole 0) &&
+     center_residual_is translated (whole 0))
+  check "A tilted pair leaves the aligned-center diagnostic inapplicable"
+    (missing (aligned_center_residual equal_tilts))
